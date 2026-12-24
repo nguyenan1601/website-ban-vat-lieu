@@ -3,12 +3,45 @@ import { html, jsonBlock } from './html.js';
 
 const HERO_BLUE = '#0f52c4';
 const zone = (background) => `--bg:${background};--fg:${textColorOn(background)}`;
+// 0900000000 -> 0900 000 000
+const spacePhone = (digits) => digits.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
 const telHref = (phone) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
 const logo = html`<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
   <path d="M4 12h15a9 9 0 0 1 9 9v15" fill="none" stroke="currentColor" stroke-width="9" />
   <path d="M10 5v14M21 30h14" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
 </svg>`;
+
+const icon = (paths) => html`<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const ICONS = {
+  phone: icon(html`<path d="M5 4h4l1.6 4.4-2.2 1.7a12 12 0 0 0 5.5 5.5l1.7-2.2L20 15v4a1.6 1.6 0 0 1-1.7 1.6A15.6 15.6 0 0 1 3.4 5.7 1.6 1.6 0 0 1 5 4z" />`),
+  chat: icon(html`<path d="M4 5h16v11H11l-4.5 4v-4H4z" /><path d="M8 9h8M8 12h5" />`),
+  mail: icon(html`<path d="M3 6h18v12H3z" /><path d="m3.5 7 8.5 6.5L20.5 7" />`),
+  pin: icon(html`<path d="M12 21s-7-6.2-7-11.3a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.7" r="2.5" />`),
+  clock: icon(html`<circle cx="12" cy="12" r="8.5" /><path d="M12 7v5.3l3.4 2" />`),
+};
+
+// Mục nào để trống trong trang quản trị thì không hiện.
+function contactMenu(site) {
+  const rows = [
+    [site.phone, 'Gọi điện', ICONS.phone, telHref(site.phone)],
+    [spacePhone(site.zalo), 'Nhắn Zalo', ICONS.chat, `https://zalo.me/${site.zalo}`, true],
+    [site.email, 'Gửi email', ICONS.mail, `mailto:${site.email}`],
+    [site.address, 'Chỉ đường', ICONS.pin, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.address)}`, true],
+    [site.hours, 'Giờ mở cửa', ICONS.clock],
+  ].filter(([value]) => value);
+
+  return html`<details class="contact-menu" data-contact-menu>
+    <summary>Liên hệ<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1.5 1.5 4.5 4.5 4.5-4.5" /></svg></summary>
+    <ul class="contact-panel">
+      ${rows.map(([value, label, symbol, href, newTab]) => {
+        const body = html`${symbol}<span><b>${label}</b>${value}</span>`;
+        if (!href) return html`<li><div>${body}</div></li>`;
+        return html`<li><a href="${href}"${newTab && html` target="_blank" rel="noopener"`}>${body}</a></li>`;
+      })}
+    </ul>
+  </details>`;
+}
 
 function header({ site, lines }) {
   return html`<header class="bar">
@@ -18,7 +51,7 @@ function header({ site, lines }) {
         ${lines.map((l) => html`<a href="#${l.id}">${l.name}</a>`)}
         <a href="#phu-kien">Phụ kiện</a>
       </nav>
-      <a class="bar-phone" href="${telHref(site.phone)}">${site.phone}</a>
+      ${contactMenu(site)}
       <a class="button button-ink" href="#bao-gia">Báo giá<span class="count" data-count hidden></span></a>
     </div>
   </header>`;

@@ -42,6 +42,21 @@ test('trang chủ hiện nội dung mẫu kèm header bảo mật', async () => 
   assert.match(page, /43\.800 đ/);
 });
 
+test('nút Liên hệ xổ ra đủ thông tin và bỏ mục để trống', async () => {
+  const panel = async () => (await (await send('/', { method: 'GET' })).text()).match(/<ul class="contact-panel">[\s\S]*?<\/ul>/)[0];
+  const full = await panel();
+  for (const href of ['tel:0900000000', 'https://zalo.me/0900000000', 'mailto:baogia@thongsuot.example', 'https://www.google.com/maps/search/?api=1&amp;query=']) {
+    assert.ok(full.includes(`href="${href}`), href);
+  }
+  assert.match(full, /Nhắn Zalo<\/b>0900 000 000/);
+  assert.match(full, /7:00 đến 17:30/);
+
+  const content = await store.getContent();
+  Object.assign(content.site, { zalo: '', email: '', address: '', hours: '' });
+  await store.setContent(content);
+  assert.equal((await panel()).match(/<li>/g).length, 1);
+});
+
 test('mọi API quản trị đều đòi đăng nhập', async () => {
   for (const [method, path] of [
     ['GET', '/content'], ['PUT', '/content'], ['GET', '/quotes'], ['PATCH', '/quotes/x'], ['DELETE', '/quotes/x'],

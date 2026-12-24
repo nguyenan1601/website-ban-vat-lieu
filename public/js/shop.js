@@ -149,6 +149,17 @@ export function startShop(data) {
     });
   }
 
+  // ---------- Nút Liên hệ: bấm ra ngoài, chọn một mục hoặc nhấn Esc thì đóng ----------
+  const menu = document.querySelector('[data-contact-menu]');
+  document.addEventListener('click', (event) => {
+    if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  });
+
   // ---------- Gửi yêu cầu ----------
   const form = document.querySelector('[data-quote-form]');
   const message = form.querySelector('[data-form-message]');

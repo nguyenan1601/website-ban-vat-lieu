@@ -330,10 +330,10 @@ function contentPage() {
 function sitePage() {
   const { site } = state.draft;
   return [
-    h('header', {}, h('h1', {}, 'Thông tin cửa hàng')),
+    h('header', {}, h('h1', {}, 'Thông tin cửa hàng'), h('p', { className: 'hint' }, 'Hiện khi khách bấm nút Liên hệ trên đầu trang, và ở cuối trang. Ô nào để trống thì không hiện.')),
     panel('Liên hệ', grid(
       field('Tên cửa hàng', site, 'name', { max: 60 }), field('Dòng mô tả ngắn', site, 'tagline', { max: 100 }),
-      field('Số điện thoại', site, 'phone', { type: 'tel', max: 30 }), field('Số Zalo', site, 'zalo', { type: 'tel', max: 30, hint: 'Để trống thì ẩn nút Zalo.' }),
+      field('Số điện thoại', site, 'phone', { type: 'tel', max: 30 }), field('Số Zalo', site, 'zalo', { type: 'tel', max: 30 }),
       field('Email', site, 'email', { type: 'email', max: 120 }), field('Giờ mở cửa', site, 'hours', { max: 120 }),
       field('Địa chỉ', site, 'address', { span: 6, max: 200 }),
       field('Ghi chú cuối trang', site, 'notice', { span: 6, max: 240, hint: 'Đang dùng để báo đây là dữ liệu mẫu. Xóa đi khi đã nhập thông tin thật.' }))),
