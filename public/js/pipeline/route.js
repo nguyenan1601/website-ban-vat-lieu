@@ -16,6 +16,7 @@ export function measure() {
   const stages = [...document.querySelectorAll('[data-stage]')].map((el) => ({
     type: el.dataset.stage,
     line: el.dataset.stageLine,
+    sectionTop: rect(el.closest('section')).top,
     ...rect(el),
   }));
   const steps = [...document.querySelectorAll('[data-step]')].map((el) => rect(el));
@@ -94,7 +95,7 @@ export function buildRoute(layout) {
   const last = lines.at(-1) ?? hero;
   if (rail) {
     if (!mobile) leave(last.bottom, -OFF);
-    else if (x > 0) leave(rail.top - 900, -OFF);
+    else if (x > 0) leave(rail.sectionTop, -OFF); // băng qua khoảng trống giữa hai mục, tránh kệ hàng
     spec = main;
     const y = mobile ? (rail.top + rail.bottom) / 2 - 10 : rail.top + (rail.bottom - rail.top) * 0.36;
     add(x, y, main, { stage: rail });

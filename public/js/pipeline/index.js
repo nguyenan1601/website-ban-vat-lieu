@@ -4,6 +4,8 @@ import {
   ballValve, clamp, collarGeometry, coupling, cutaway, disposeTree, elbow, elbowReach, group, mesh, pipeGeometry, reducer, tap, tee,
 } from './parts.js';
 import { buildRoute, measure, pipeRadius } from './route.js';
+import { createSplash } from './splash.js';
+import { createTunnel } from './tunnel.js';
 
 const FOV = 24;
 const FLOW_SPEED = 1500;
@@ -12,9 +14,19 @@ const RAIL_SIZE = 34;
 const UP = new T.Vector3(0, 1, 0);
 
 const easeOut = (t) => 1 - (1 - t) ** 4;
+// Mỗi loại chi tiết bay vào chỗ của nó theo một cách riêng: ống trượt tới, phụ kiện xoáy vào khớp.
+const ENTRANCES = {
+  pipe: { side: 240, forward: 620, spin: -0.9, delay: 0, seconds: 0.95 },
+  fitting: { side: 90, forward: 1050, spin: 2.8, delay: 0.16, seconds: 1.05 },
+  branch: { side: 760, forward: 0, spin: 0, delay: 0.3, seconds: 0.95 },
+  clamp: { side: 0, forward: 700, spin: 0, delay: 0.42, seconds: 0.7 },
+};
+
+const LANDING = 0.8; // phần còn lại của màn mở đầu dùng để lắp cụm van
+
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
-export function startPipeline({ canvas, data, sizes, onValve }) {
+export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.NeutralToneMapping;
@@ -51,6 +63,15 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     scene.add(spec.group);
   }
 
+  // Bay từ dòng ống cuối trang về dòng đầu tiên, để khớp với ống ở đầu trang khi ra tới nơi.
+  const linings = () => {
+    const order = data.lines.length ? data.lines.slice(0, 4).map((l) => l.id).reverse() : ['main'];
+    return order.map((id) => ({ map: specs.get(id).mat.plain.map, accent: specs.get(id).mat.accent.color }));
+  };
+  const splash = createSplash();
+  scene.add(splash.mesh);
+  let tunnel = intro && !calm.matches ? createTunnel(scene.environment, linings()) : null;
+
   let layout;
   let points = [];
   let valve;
@@ -63,6 +84,11 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
   let ripples = [];
   let lively = []; // các khoảng trên trang có nước chuyển động
   let outlet = null;
+  let parts = []; // các chi tiết đang chờ hoặc đang bay vào chỗ
+  const clocks = new Map(); // đã bay được bao lâu, giữ lại qua các lần dựng lại
+  let reached; // mép dưới xa nhất người xem từng cuộn tới
+  let spray = 0;
+  let shake = 0;
   let dirty = true;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -128,7 +154,7 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     const water = waterMaterial(flowsToPlusY ? s0 : s1, flowsToPlusY ? s1 : s0, { always });
     const mid = onLeg(leg, (from + to) / 2);
     const half = isVertical(leg) ? (to - from) / 2 : R;
-    lively.push({ top: -mid.y - half, bottom: -mid.y + half, always });
+    lively.push({ key: leg.spec, top: -mid.y - half, bottom: -mid.y + half, always });
     return put(cutaway(R, wallPx, to - from, { ...spec.mat, water }), leg, (from + to) / 2);
   }
 
@@ -185,7 +211,13 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     const R = radiusOf(leg.spec, leg);
     const { mat } = spec;
     const tile = 1080 * layout.scale;
-    const out = [];
+    let count = 0;
+    const add = (kind, object, top) => {
+      if (!object) return;
+      spec.group.add(object);
+      enter(kind, object, leg.spec, `${i}:${kind}:${count++}`, top);
+    };
+    const topOf = (at) => leg.a.y + leg.dir.y * at;
     const trim = (p, neighbour) => {
       if (p.kind === 'reducer') return R * 0.4;
       return p.kind === 'corner' && neighbour ? elbowReach(spec.fitting, R) : 0;
@@ -200,13 +232,14 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
       const cuts = (f.windows ?? []).filter(([p, q]) => p > from && q < to);
       let cursor = from;
       for (const [p, q] of cuts) {
-        out.push(pipe(leg, cursor, p, R, spec, tile), windowPiece(leg, p, q, R, spec));
+        add('pipe', pipe(leg, cursor, p, R, spec, tile), topOf(cursor));
+        add('pipe', windowPiece(leg, p, q, R, spec), topOf(p));
         cursor = q;
       }
-      out.push(pipe(leg, cursor, to, R, spec, tile));
-      for (const at of f.couplings ?? []) out.push(put(coupling(spec.fitting, R, mat), leg, at));
-      for (const at of f.clamps ?? []) out.push(put(clamp(R, depth(), shared.metal), leg, at));
-      for (const at of f.tees ?? []) out.push(branch(leg, at, R, spec, tile));
+      add('pipe', pipe(leg, cursor, to, R, spec, tile), topOf(cursor));
+      for (const at of f.couplings ?? []) add('fitting', put(coupling(spec.fitting, R, mat), leg, at));
+      for (const at of f.clamps ?? []) add('clamp', put(clamp(R, depth(), shared.metal), leg, at));
+      for (const at of f.tees ?? []) add('branch', branch(leg, at, R, spec), topOf(at));
       for (const at of f.drops ?? []) {
         const t = tee(spec.fitting, R, mat);
         t.rotation.z = -Math.PI / 2;
@@ -215,18 +248,17 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
         plug.rotation.z = Math.PI / 2;
         plug.position.x = R * 2.45;
         t.add(plug);
-        out.push(t);
+        add('fitting', t);
       }
     }
 
     const next = legs[i + 1];
-    if (next && leg.b.kind === 'corner') out.push(corner(leg.b, leg, next, R, spec.fitting, mat));
-    if (leg.stage?.type === 'tap') out.push(buildTap(leg, R));
-    spec.group.add(...out.filter(Boolean));
+    if (next && leg.b.kind === 'corner') add('fitting', corner(leg.b, leg, next, R, spec.fitting, mat));
+    if (leg.stage?.type === 'tap') add('fitting', buildTap(leg, R, spec.group));
   }
 
   // Nhánh rẽ chạy ra mép màn hình gần nhất.
-  function branch(leg, at, R, spec, tile) {
+  function branch(leg, at, R, spec) {
     const object = tee(spec.fitting, R, spec.mat);
     const centre = onLeg(leg, at);
     object.position.copy(centre);
@@ -277,7 +309,7 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     ].map((part) => ({ ...part, home: part.object.position.clone(), turn: part.object.rotation.y }));
   }
 
-  function buildTap(leg, R) {
+  function buildTap(leg, R, holder) {
     const t = tap(R, shared);
     t.object.position.copy(world(leg.b.x, leg.b.y));
     const x = t.object.position.x + t.outlet.x;
@@ -286,9 +318,9 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     const s = leg.start + leg.length + R * 7;
     const geometry = new T.CylinderGeometry(t.outlet.radius, t.outlet.radius * 0.72, length, 32, 1, true);
     const stream = new T.Mesh(geometry, waterMaterial(s + length, s));
-    outlet = { flow: s, length, stream };
+    outlet = { flow: s, length, stream, x };
     stream.position.set(x, y - length / 2, depth());
-    lively.push({ top: -y, bottom: layout.poolTop + 40 });
+    lively.push({ key: leg.spec, top: -y, bottom: layout.poolTop + 40 });
 
     ripples = [0, 1, 2].map((i) => {
       const ring = new T.Mesh(
@@ -299,7 +331,48 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
       ring.userData.phase = i / 3;
       return ring;
     });
-    return group(t.object, stream, ...ripples);
+    holder.add(stream, ...ripples);
+    return t.object;
+  }
+
+  // ---------- Lắp ráp theo bước cuộn ----------
+  function enter(kind, object, key, id, top = -object.position.y) {
+    if (calm.matches) return;
+    // Chi tiết đã ở phía trên chỗ người xem từng tới thì nằm sẵn vào vị trí.
+    if (!clocks.has(id) && top < reached) return;
+    const how = ENTRANCES[kind];
+    const elapsed = clocks.get(id) ?? 0;
+    if (elapsed >= how.delay + how.seconds) return;
+    const side = (object.position.x < 0 ? -1 : 1) * how.side * layout.scale;
+    const offset = new T.Vector3(side, 0, how.forward * layout.scale);
+    const part = { object, key, id, top, how, elapsed, offset, home: object.position.clone(), turn: object.quaternion.clone() };
+    if (kind === 'branch') part.offset.x = (layout.W / 2) * (object.children[0].position.x < 0 ? -1 : 1);
+    parts.push(part);
+    posePart(part);
+  }
+
+  function posePart({ object, how, elapsed, offset, home, turn }) {
+    const e = easeOut(clamp01((elapsed - how.delay) / how.seconds));
+    object.visible = elapsed > how.delay;
+    object.position.copy(home).addScaledVector(offset, 1 - e);
+    object.quaternion.copy(turn);
+    if (how.spin) object.rotateY(how.spin * (1 - e));
+  }
+
+  function stepParts(dt, y, h) {
+    const line = y + h + 20;
+    let finished = false;
+    for (const part of parts) {
+      if (part.top > line) continue;
+      // Người xem đã lướt qua rất nhanh thì không bắt họ chờ.
+      part.elapsed = part.top < y - h * 1.5 ? 1e3 : part.elapsed + dt;
+      clocks.set(part.id, part.elapsed);
+      posePart(part);
+      dirty = true;
+      finished ||= part.elapsed >= part.how.delay + part.how.seconds;
+    }
+    if (finished) parts = parts.filter((p) => p.elapsed < p.how.delay + p.how.seconds);
+    reached = Math.max(reached, line);
   }
 
   // ---------- Dựng lại ----------
@@ -321,11 +394,14 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
       object.quaternion.setFromUnitVectors(UP, new T.Vector3(after.dir.x, -after.dir.y, 0));
       object.position.copy(world(p.x, p.y));
       specs.get(key).group.add(object);
+      enter('fitting', object, key, `j${i}`);
     });
   }
 
   function rebuildLine(key) {
     clearGroup(specs.get(key).group);
+    parts = parts.filter((p) => p.key !== key);
+    lively = lively.filter((r) => r.key !== key);
     legs.forEach((leg, i) => leg.spec === key && buildLeg(leg, i, legs));
     buildJoints(key);
   }
@@ -336,6 +412,8 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
       clearGroup(spec.group);
       if (spec.size) spec.radius = pipeRadius(spec.size.d, layout.scale);
     }
+    reached ??= scrollY - canvas.clientHeight * 0.2;
+    parts = [];
     lively = [];
     ripples = [];
     outlet = null;
@@ -365,6 +443,10 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     camera.far = camera.position.z + 400;
     camera.near = Math.max(50, camera.position.z - 1400);
     camera.updateProjectionMatrix();
+    if (tunnel) {
+      tunnel.camera.aspect = w / h;
+      tunnel.camera.updateProjectionMatrix();
+    }
     wall.scale.set(w * 1.1, h * 1.2, 1);
     const reach = Math.hypot(w, h) * 0.62;
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 10, far: 4200 });
@@ -398,6 +480,11 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
       if (open) flow.uHead.value = 1e8;
       else flow.uTail.value = 1e9;
       poseValve();
+    }
+    if (open && !calm.matches) {
+      const { x, y, z } = valve.object.position;
+      shake = 1;
+      splash.burst(x, y - valve.halfLength * 1.15, z + 40 * layout.scale, 34, { up: 340, spread: 420, size: 7 * layout.scale });
     }
     dirty = true;
     onValve(open);
@@ -442,9 +529,13 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     if (y !== lastScroll) dirty = true;
     lastScroll = y;
 
+    if (tunnel) stepIntro(dt);
+    const started = !tunnel || tunnel.progress > LANDING;
+    if (started && !calm.matches) stepParts(dt, y, h);
+
     if (!touched && !open && y > h * 0.3) setValve(true, false);
 
-    if (assembled < 1) {
+    if (started && assembled < 1) {
       assembled = Math.min(1, assembled + dt / 1.7);
       poseHero();
       dirty = true;
@@ -463,7 +554,7 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
       else if (!open) flow.uTail.value += dt * FLOW_SPEED;
       // Người xem cuộn nhanh hơn dòng nước thì cho nước đuổi kịp.
       if (open) {
-        const leg = legs.findLast((l) => Math.min(l.a.y, l.b.y) < y + h * 0.4 && l.stage);
+        const leg = legs.findLast((l) => Math.min(l.a.y, l.b.y) < y + h * (layout.mobile ? 0.85 : 0.4) && l.stage);
         if (leg) flow.uHead.value = Math.max(flow.uHead.value, leg.start - 200);
       }
       const running = open || flow.uTail.value < 3e4;
@@ -474,10 +565,25 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 5);
     if (Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.004) dirty = true;
 
+    const pouring = outlet && open && flow.uHead.value > outlet.flow + outlet.length;
+    if (!calm.matches) {
+      if (pouring && layout.poolTop > y && layout.poolTop < y + h) {
+        spray += dt * 46;
+        const drops = Math.floor(spray);
+        spray -= drops;
+        splash.burst(outlet.x, -layout.poolTop + 2, depth(), drops, { up: 330, spread: 150, size: 4.2 * layout.scale, floor: -layout.poolTop - 10 });
+      }
+      if (splash.step(dt)) dirty = true;
+      if (shake > 0) {
+        shake = Math.max(0, shake - dt * 1.8);
+        specs.get('main').group.position.x = Math.sin(now * 0.075) * 4 * shake * shake;
+        dirty = true;
+      }
+    }
+
     if (!dirty) return;
     dirty = false;
 
-    const pouring = outlet && open && flow.uHead.value > outlet.flow + outlet.length;
     if (outlet) outlet.stream.castShadow = Boolean(pouring);
     for (const ring of ripples) {
       const t = calm.matches ? ring.userData.phase : (flow.uTime.value * 0.55 + ring.userData.phase) % 1;
@@ -494,6 +600,22 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     sun.target.position.set(0, sy, 0);
     sun.position.set(-780 - pointer.x * 420, sy + 1150 + pointer.y * 300, 1750);
     renderer.render(scene, camera);
+    if (tunnel) {
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(tunnel.scene, tunnel.camera);
+      renderer.autoClear = true;
+      onIntro(tunnel.progress > LANDING ? 'landing' : 'flying');
+    }
+  }
+
+  function stepIntro(dt) {
+    dirty = true;
+    tunnel.step(dt);
+    if (tunnel.progress < 1) return;
+    tunnel.dispose();
+    tunnel = null;
+    onIntro('done');
   }
 
   // ---------- Sự kiện ----------
@@ -506,6 +628,9 @@ export function startPipeline({ canvas, data, sizes, onValve }) {
     },
     { passive: true },
   );
+
+  // Người xem không muốn chờ thì cuộn, chạm hoặc gõ phím để đi nhanh qua màn mở đầu.
+  for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, () => tunnel?.hurry(), { passive: true });
 
   const ray = new T.Raycaster();
   const hitsValve = (e) => {

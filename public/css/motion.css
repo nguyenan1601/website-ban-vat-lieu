@@ -1,0 +1,65 @@
+/* Hiệu ứng chuyển động. Chỉ có tác dụng khi intro.js gắn lớp .motion vào trang. */
+
+/* Màn mở đầu: tấm che giống lòng ống, giữ chỗ tới khi cảnh 3D sẵn sàng. Quá 3 giây thì tự mở. */
+.intro body::after {
+  content: ''; position: fixed; inset: 0; z-index: 40;
+  background: radial-gradient(circle at 50% 50%, #0f52c4 0 12px, #aab6bd 14px, #2a3137 5vmax, #14181b 26vmax, #23292e 75vmax);
+  animation: open-up .4s 3s forwards;
+}
+.flying body::after { content: none; }
+.flying .pipes { z-index: 40; }
+@keyframes open-up { to { opacity: 0; visibility: hidden; } }
+.intro .hero-copy { opacity: 0; animation: show .4s 3s forwards; }
+@keyframes show { to { opacity: 1; } }
+.boarding body::after, .boarding .hero-copy { animation: none; }
+
+/* Tiêu đề dâng đầy từ dưới lên như nước */
+.fill {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200' preserveAspectRatio='none'%3E%3Cpath d='M0 14C40 14 40 2 80 2s40 20 80 20 40-8 80-8v186H0z'/%3E%3C/svg%3E");
+  mask-image: var(--wave), linear-gradient(rgb(0 0 0 / .13) 0 0);
+  mask-size: 240px 170%, 100% 100%;
+  mask-repeat: repeat-x, no-repeat;
+  mask-position: 0 -143%, 0 0;
+}
+.fill.shown { animation: fill-up 1.35s cubic-bezier(.35, .1, .25, 1) both; }
+@keyframes fill-up { to { mask-position: 720px 100%, 0 0; } }
+
+/* Nội dung chảy vào từ phía có ống */
+.flow-in { opacity: 0; }
+.flow-in.shown { animation: flow-in .8s calc(min(var(--i), 6) * 80ms) cubic-bezier(.16, .9, .25, 1) both; }
+.line-flip .flow-in, .hero .flow-in, .contact .flow-in { --from: 70px; --lean: -5deg; }
+@keyframes flow-in { from { opacity: 0; transform: translateX(var(--from, -70px)) skewX(var(--lean, 5deg)); } to { opacity: 1; transform: none; } }
+
+/* Cỡ ống và các bước nổi lên như bọt khí */
+.pop { opacity: 0; }
+.pop.shown { animation: pop .7s calc(var(--i) * 65ms) cubic-bezier(.3, 1.7, .45, 1) both; }
+.step-list .pop.shown { animation-delay: calc(var(--i) * 190ms + 200ms); }
+@keyframes pop { from { opacity: 0; transform: translateY(46px) scale(.4); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+/* Phụ kiện ngả từ trong kệ ra */
+.drop { opacity: 0; }
+.drop.shown { animation: drop .85s calc(mod(var(--i), 4) * 90ms) cubic-bezier(.2, .9, .25, 1) both; transform-origin: 50% 0; }
+@keyframes drop { from { opacity: 0; transform: perspective(900px) translateY(90px) rotateX(-52deg) scale(.86); } to { opacity: 1; transform: none; } }
+.item-photo { transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
+
+/* Mép nước giữa các vùng màu */
+.edge { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); z-index: 0; height: 72px; background: var(--bg); clip-path: inset(100% 0 0); }
+.motion .pool::before { content: none; }
+
+/* Nước tràn qua màn hình khi chuyển mục */
+.flood { position: fixed; inset: 0; z-index: 9; overflow: clip; visibility: hidden; }
+.flood.on { visibility: visible; }
+.flood i { position: absolute; inset: 0; background: var(--water); transform: translateY(125%); will-change: transform; }
+.flood i::before, .flood i::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 15vh; background: inherit;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 100' preserveAspectRatio='none'%3E%3Cpath d='M0 55C100 55 100 5 200 5s100 90 200 90 100-40 200-40v45H0z'/%3E%3C/svg%3E") 0 0 / max(600px, 50vw) 100% repeat-x;
+}
+.flood i::before { bottom: calc(100% - 1px); }
+.flood i::after { top: calc(100% - 1px); scale: 1 -1; }
+.flood i:first-child::before, .flood i:first-child::after { mask-position-x: 260px; }
+[tabindex='-1']:focus { outline: none; }
+
+.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #d8f4ff 0 12%, #1fa2ff 42%, #0a6fe0); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); }
+
+/* Câu trả lời và bảng giá mở ra như cuộn giấy */
+.motion :is(.faq details, .price-table)[open] > :not(summary) { animation: unroll .4s cubic-bezier(.2, .8, .2, 1); }

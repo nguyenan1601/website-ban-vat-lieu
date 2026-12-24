@@ -1,4 +1,6 @@
 // Chọn cỡ ống, danh sách báo giá, lọc phụ kiện và gửi yêu cầu.
+import { dropIntoCart, rearrange } from './motion.js';
+
 const STORAGE_KEY = 'bao-gia-v1';
 
 const money = (value) => `${Math.round(value).toLocaleString('vi-VN')} đ`;
@@ -127,6 +129,7 @@ export function startShop(data) {
       event.preventDefault();
       addToCart({ type: 'line', id: line.id, d: pick().d, qty: Math.ceil(Number(meters.value)) });
       confirmOn(form.querySelector('[type=submit]'), 'Đã thêm');
+      dropIntoCart(form.querySelector('[type=submit]'));
     });
   }
 
@@ -136,6 +139,7 @@ export function startShop(data) {
       addToCart({ type: 'product', id: button.dataset.add, qty: 1 });
       const { qty } = cart.find((i) => i.type === 'product' && i.id === button.dataset.add);
       confirmOn(button, `Có ${qty}`);
+      dropIntoCart(button);
     });
   }
 
@@ -143,9 +147,10 @@ export function startShop(data) {
   for (const button of filters) {
     button.addEventListener('click', () => {
       for (const other of filters) other.setAttribute('aria-pressed', String(other === button));
-      for (const item of document.querySelectorAll('[data-category]')) {
-        item.hidden = Boolean(button.dataset.filter) && item.dataset.category !== button.dataset.filter;
-      }
+      const items = [...document.querySelectorAll('[data-category]')];
+      rearrange(items, () => {
+        for (const item of items) item.hidden = Boolean(button.dataset.filter) && item.dataset.category !== button.dataset.filter;
+      });
     });
   }
 

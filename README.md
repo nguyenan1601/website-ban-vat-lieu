@@ -7,6 +7,7 @@ Tên cửa hàng, giá, số điện thoại và địa chỉ hiện là **dữ 
 ## Có gì trong trang
 
 - Đường ống 3D bám theo bố cục trang. Bấm **Mở van** thì nước chảy theo ống, xuống tới vòi ở cuối trang.
+- Màn mở đầu bay xuyên lòng ống, mỗi phiên một lần; cuộn, chạm hoặc gõ phím để đi nhanh qua. Cuộn tới đâu ống tự lắp tới đó, bấm menu thì nước tràn qua màn hình rồi rút đi ở mục mới. Máy bật chế độ giảm chuyển động sẽ không thấy các hiệu ứng này.
 - Ba dòng ống PVC-U, PPR, HDPE. Chọn cỡ nào thì ống 3D to nhỏ theo cỡ đó, kèm giá và số cây cần mua.
 - Phụ kiện có lọc theo nhóm, danh sách báo giá, biểu mẫu gửi yêu cầu.
 - Trang quản trị: yêu cầu báo giá, dòng ống và bảng giá, phụ kiện và ảnh, nội dung trang, thông tin cửa hàng, đổi mật khẩu. Có xem trước khi lưu.
@@ -118,7 +119,8 @@ Cài Node.js 22.13 trở lên, chạy `npm install --omit=dev`, chép `.env.exam
 | `src/store.js`, `migrations/` | Dữ liệu (Cloudflare D1 hoặc SQLite) |
 | `src/schema.js` | Kiểm tra nội dung trước khi lưu |
 | `src/render/` | Dựng HTML phía server |
-| `public/js/pipeline/` | Hình 3D: `parts.js` chi tiết ống, `route.js` đường đi, `materials.js` chất liệu và nước |
+| `public/js/pipeline/` | Hình 3D: `parts.js` chi tiết ống, `route.js` đường đi, `materials.js` chất liệu và nước, `tunnel.js` màn mở đầu, `splash.js` giọt nước |
+| `public/js/motion.js`, `public/css/motion.css` | Hiệu ứng ngoài phần 3D: chữ dâng nước, sóng giữa các mục, chuyển mục |
 | `public/admin/` | Trang quản trị |
 | `seed/content.json` | Nội dung mẫu ban đầu |
 

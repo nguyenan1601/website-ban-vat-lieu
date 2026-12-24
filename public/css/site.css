@@ -26,6 +26,8 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
 h1, h2 { font-stretch: 120%; font-weight: 780; letter-spacing: -0.022em; line-height: 1.12; text-wrap: balance; }
+/* Chừa chỗ cho dấu tiếng Việt khi tiêu đề có hiệu ứng nước dâng. */
+h1, h2 { padding-block: .18em .14em; margin-block: -.18em -.14em; }
 h1 { font-size: clamp(2.5rem, 5.7vw, 5.7rem); }
 .phrase { display: inline-block; }
 h2 { font-size: clamp(2.1rem, 4.1vw, 4rem); }
@@ -148,7 +150,8 @@ thead th, tbody th { font-weight: 640; }
 th:last-child, td:last-child { text-align: right; padding-right: 0; }
 
 /* Phụ kiện */
-.shop { padding-block: 150px 110px; }
+.shop { --bg: var(--plaster); padding-block: 150px 110px; }
+.pool { --bg: var(--deep); }
 .shop-head { display: grid; gap: 14px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
 .filters button { min-height: 44px; padding: 0 18px; border: 2px solid var(--line); border-radius: 999px; background: transparent; font-weight: 560; }
@@ -251,7 +254,7 @@ th:last-child, td:last-child { text-align: right; padding-right: 0; }
   .item p { display: none; }
   .item-foot { display: grid; gap: 10px; }
   .item h3 { font-size: 1.0625rem; }
-  .steps { padding-block: 40px; }
+  .steps { padding-block: 60px 40px; }
   .stage-rail { height: 200px; }
   .step-list { grid-template-columns: 1fr; gap: 22px; }
   .step-list p { max-width: none; }

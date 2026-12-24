@@ -278,6 +278,8 @@ export function renderPage(content) {
   <link rel="preload" href="/fonts/archivo-vietnamese-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/css/site.css" />
+  <link rel="stylesheet" href="/css/motion.css" />
+  <script src="/js/intro.js"></script>
 </head>
 <body>
   <a class="skip" href="#noi-dung">Đến nội dung chính</a>
