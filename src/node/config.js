@@ -12,7 +12,7 @@ try {
 const { env } = process;
 export const port = Number(env.PORT || 3000);
 export const adminUser = env.ADMIN_USER || 'admin';
-export const adminPassword = env.ADMIN_PASSWORD;
+export const adminPassword = env.ADMIN_PASSWORD || 'admin123';
 export const behindProxy = env.BEHIND_PROXY === '1';
 
 const dataDir = path.resolve(root, env.DATA_DIR || 'data');

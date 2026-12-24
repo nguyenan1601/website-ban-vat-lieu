@@ -73,11 +73,7 @@ function hero({ hero: h, site, lines }) {
           <a class="button button-line" href="${telHref(site.phone)}">Gọi ${site.phone}</a>
         </div>
       </div>
-      <div class="stage stage-hero" data-stage="valve">
-        <button class="valve-button" type="button" data-valve aria-pressed="false" hidden>
-          <span class="valve-dot"></span><span data-valve-label>Mở van</span>
-        </button>
-      </div>
+      <div class="stage stage-hero" data-stage="valve"></div>
     </div>
   </section>`;
 }

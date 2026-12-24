@@ -27,8 +27,6 @@ function endIntro() {
 
 async function startPipes() {
   const { startPipeline } = await import('./pipeline/index.js');
-  const button = document.querySelector('[data-valve]');
-  const label = document.querySelector('[data-valve-label]');
   // Mạng chậm thì bỏ màn mở đầu: tấm che đã tự mở và khách đang đọc trang rồi.
   const intro = root.classList.contains('intro') && performance.now() < 2200;
   if (intro) {
@@ -45,13 +43,7 @@ async function startPipes() {
       root.classList.toggle('flying', stage !== 'done');
       if (stage !== 'flying') endIntro();
     },
-    onValve(open) {
-      button.setAttribute('aria-pressed', String(open));
-      label.textContent = open ? 'Đóng van' : 'Mở van';
-    },
   });
-  button.hidden = false;
-  button.addEventListener('click', pipeline.toggleValve);
   shop.onSize(pipeline.setSize);
   if (!intro) endIntro();
 }

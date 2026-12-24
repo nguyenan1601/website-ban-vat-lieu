@@ -2,7 +2,15 @@
 const app = document.getElementById('app');
 const money = (n) => `${Math.round(n).toLocaleString('vi-VN')} đ`;
 
-const state = { saved: null, draft: null, quotes: [], page: 'quotes', open: null, message: ['', ''] };
+const root = document.documentElement;
+const THEME_KEY = 'admin-theme';
+try {
+  root.dataset.theme = localStorage.getItem(THEME_KEY) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+} catch {
+  root.dataset.theme = 'light';
+}
+
+const state = { saved: null, draft: null, quotes: [], page: 'quotes', open: null, menuOpen: false, message: ['', ''] };
 
 // ---------- Tiện ích ----------
 function h(tag, props, ...children) {
@@ -244,7 +252,7 @@ function linesPage() {
         ],
       }),
     ),
-    h('button', { type: 'button', className: 'button', onclick: () => {
+    h('button', { type: 'button', className: 'button new', onclick: () => {
       const line = { id: '', name: 'Dòng ống mới', code: '', visible: false, summary: '', use: '', temp: '', joint: '', standard: '', unitName: 'cây', unitLength: 4, fitting: 'socket', pipeColor: '#e8762d', stripeColor: '', background: '#e4eaec', sizes: [{ d: 60, wall: 3, pn: 6, price: 0 }] };
       lines.push(line);
       state.open = line;
@@ -275,7 +283,7 @@ function productsPage() {
   return [
     h('header', {}, h('h1', {}, 'Phụ kiện'), h('p', { className: 'hint' }, 'Sản phẩm bán kèm ống. Để giá bằng 0 thì trang hiện "Giá liên hệ".')),
     panel('Phần mở đầu', grid(field('Tiêu đề', shop, 'title', { max: 120 }), field('Dòng giới thiệu', shop, 'text', { max: 300 })), toggle('Hiện phần phụ kiện trên trang', shop, 'visible')),
-    h('div', { className: 'row', style: 'margin-bottom:14px' }, h('button', { type: 'button', className: 'button', onclick: () => {
+    h('div', { className: 'row', style: 'margin-bottom:14px' }, h('button', { type: 'button', className: 'button new', onclick: () => {
       const product = { id: '', name: 'Sản phẩm mới', category: products[0]?.category ?? '', description: '', unit: 'cái', price: 0, image: '', visible: true };
       products.unshift(product);
       state.open = product;
@@ -311,7 +319,7 @@ function listEditor(items, { fields, blank, addLabel, max }) {
     items.map((item, i) => h('div', { className: 'row', style: 'align-items:start;margin-bottom:18px' },
       h('div', { style: 'flex:1;min-width:220px' }, grid(...fields.map(([label, key, options]) => field(label, item, key, { span: 6, ...options })))),
       h('div', { style: 'padding-top:28px' }, ...moveButtons(items, i), h('button', { type: 'button', className: 'icon', ariaLabel: 'Xóa mục này', title: 'Xóa', onclick: () => { items.splice(i, 1); touch(); renderMain(); } }, '×')))),
-    items.length < max && h('button', { type: 'button', className: 'button small', onclick: () => { items.push({ ...blank }); touch(); renderMain(); } }, addLabel));
+    items.length < max && h('button', { type: 'button', className: 'button small new', onclick: () => { items.push({ ...blank }); touch(); renderMain(); } }, addLabel));
 }
 
 function contentPage() {
@@ -368,23 +376,61 @@ const PAGES = {
   site: ['Thông tin cửa hàng', sitePage],
   account: ['Tài khoản', accountPage],
 };
+const NAV_GROUPS = [
+  ['Vận hành', ['quotes']],
+  ['Nội dung', ['lines', 'products', 'content', 'site']],
+  ['Hệ thống', ['account']],
+];
 
 // ---------- Khung ----------
 let mainBox;
 let saveBox;
 
+function themeButton() {
+  const label = () => (root.dataset.theme === 'dark' ? 'Tối' : 'Sáng');
+  const button = h('button', {
+    type: 'button',
+    className: 'button small theme-toggle',
+    title: 'Đổi giao diện sáng/tối',
+    ariaLabel: 'Đổi giao diện sáng/tối',
+    onclick: () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+      button.textContent = label();
+    },
+  }, label());
+  return button;
+}
+
 function render() {
   const fresh = state.quotes.filter((q) => q.status === 'new').length;
   mainBox = h('main', { className: 'page' });
   saveBox = h('div', {});
+  const navButton = (id) => {
+    const [label] = PAGES[id];
+    return h('button', {
+      type: 'button',
+      'aria-current': id === state.page && 'page',
+      onclick: () => { state.page = id; state.open = null; state.menuOpen = false; state.message = ['', '']; render(); scrollTo(0, 0); },
+    }, label, id === 'quotes' && fresh > 0 && h('span', { className: 'badge' }, fresh));
+  };
   app.replaceChildren(
     h('div', { className: 'shell' },
-      h('nav', { className: 'side', ariaLabel: 'Quản trị' },
-        h('strong', {}, state.saved.site.name),
-        Object.entries(PAGES).map(([id, [label]]) => h('button', { type: 'button', 'aria-current': id === state.page && 'page', onclick: () => { state.page = id; state.open = null; state.message = ['', '']; render(); scrollTo(0, 0); } }, label, id === 'quotes' && fresh > 0 && h('span', { className: 'badge' }, fresh))),
+      h('nav', { className: `side${state.menuOpen ? ' open' : ''}`, ariaLabel: 'Quản trị' },
+        h('div', { className: 'side-brand' },
+          h('img', { src: '/img/icon.svg', alt: '', width: 36, height: 36 }),
+          h('div', {}, h('strong', {}, state.saved.site.name || 'Quản trị'), h('span', {}, 'Bảng quản trị'))),
+        ...NAV_GROUPS.flatMap(([group, ids]) => [h('p', { className: 'side-group' }, group), ...ids.map(navButton)]),
         h('a', { className: 'push', href: '/', target: '_blank', rel: 'noopener' }, 'Mở trang web'),
-        h('button', { type: 'button', onclick: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); state.draft = null; state.saved = null; showLogin(); } }, 'Đăng xuất')),
-      h('div', {}, mainBox, saveBox)),
+        h('button', { type: 'button', className: 'danger', onclick: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); state.draft = null; state.saved = null; showLogin(); } }, 'Đăng xuất')),
+      state.menuOpen && h('button', { type: 'button', className: 'scrim', ariaLabel: 'Đóng menu', onclick: () => { state.menuOpen = false; render(); } }),
+      h('div', { className: 'content' },
+        h('div', { className: 'topbar' },
+          h('button', { type: 'button', className: 'icon menu-toggle', ariaLabel: 'Mở menu', onclick: () => { state.menuOpen = !state.menuOpen; render(); } }, '☰'),
+          h('p', { className: 'crumb' }, 'Quản trị', h('span', {}, ' / '), PAGES[state.page][0]),
+          h('div', { className: 'topbar-actions' }, themeButton())),
+        mainBox, saveBox)),
   );
   renderMain();
   renderSaveBar();
@@ -450,6 +496,7 @@ function showLogin(notice = '', keepDraft = false) {
     }
   } },
     h('h1', {}, 'Quản trị website'),
+    h('p', { className: 'hint' }, 'Đăng nhập để quản trị nội dung website.'),
     h('label', { className: 'f' }, 'Tên đăng nhập', h('input', { name: 'username', autocomplete: 'username', required: true, autocapitalize: 'none' })),
     h('label', { className: 'f' }, 'Mật khẩu', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
     message,

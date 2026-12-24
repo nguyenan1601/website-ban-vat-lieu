@@ -26,7 +26,7 @@ const LANDING = 0.8; // phần còn lại của màn mở đầu dùng để l�
 
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
-export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) {
+export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.NeutralToneMapping;
@@ -76,9 +76,6 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
   let points = [];
   let valve;
   let valveFlow = 0;
-  let openness = 0;
-  let open = false;
-  let touched = false;
   let assembled = calm.matches ? 1 : 0;
   let assembling = [];
   let ripples = [];
@@ -88,7 +85,6 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
   const clocks = new Map(); // đã bay được bao lâu, giữ lại qua các lần dựng lại
   let reached; // mép dưới xa nhất người xem từng cuộn tới
   let spray = 0;
-  let shake = 0;
   let dirty = true;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -464,30 +460,7 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
   }
 
   function poseValve() {
-    if (valve) valve.handle.rotation.z = -(Math.PI / 2) * openness;
-  }
-
-  function setValve(next, byUser = true) {
-    touched ||= byUser;
-    if (open === next) return;
-    open = next;
-    if (open) {
-      flow.uHead.value = valveFlow;
-      flow.uTail.value = valveFlow - 1e6;
-    } else flow.uTail.value = valveFlow;
-    if (calm.matches) {
-      openness = open ? 1 : 0;
-      if (open) flow.uHead.value = 1e8;
-      else flow.uTail.value = 1e9;
-      poseValve();
-    }
-    if (open && !calm.matches) {
-      const { x, y, z } = valve.object.position;
-      shake = 1;
-      splash.burst(x, y - valve.halfLength * 1.15, z + 40 * layout.scale, 34, { up: 340, spread: 420, size: 7 * layout.scale });
-    }
-    dirty = true;
-    onValve(open);
+    if (valve) valve.handle.rotation.z = -Math.PI / 2;
   }
 
   const tweens = new Map();
@@ -533,39 +506,27 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
     const started = !tunnel || tunnel.progress > LANDING;
     if (started && !calm.matches) stepParts(dt, y, h);
 
-    if (!touched && !open && y > h * 0.3) setValve(true, false);
-
     if (started && assembled < 1) {
       assembled = Math.min(1, assembled + dt / 1.7);
       poseHero();
-      dirty = true;
-    }
-    const target = open ? 1 : 0;
-    if (Math.abs(target - openness) > 0.001) {
-      openness += (target - openness) * Math.min(1, dt * 9);
-      poseValve();
       dirty = true;
     }
     stepTweens(dt);
 
     if (!calm.matches) {
       flow.uTime.value = (flow.uTime.value + dt) % 600;
-      if (open && openness > 0.4) flow.uHead.value += dt * FLOW_SPEED;
-      else if (!open) flow.uTail.value += dt * FLOW_SPEED;
+      flow.uHead.value += dt * FLOW_SPEED;
       // Người xem cuộn nhanh hơn dòng nước thì cho nước đuổi kịp.
-      if (open) {
-        const leg = legs.findLast((l) => Math.min(l.a.y, l.b.y) < y + h * (layout.mobile ? 0.85 : 0.4) && l.stage);
-        if (leg) flow.uHead.value = Math.max(flow.uHead.value, leg.start - 200);
-      }
-      const running = open || flow.uTail.value < 3e4;
-      if (lively.some((r) => (running || r.always) && r.bottom > y - 40 && r.top < y + h + 40)) dirty = true;
+      const leg = legs.findLast((l) => Math.min(l.a.y, l.b.y) < y + h * (layout.mobile ? 0.85 : 0.4) && l.stage);
+      if (leg) flow.uHead.value = Math.max(flow.uHead.value, leg.start - 200);
+      if (lively.some((r) => r.bottom > y - 40 && r.top < y + h + 40)) dirty = true;
     }
 
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 5);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 5);
     if (Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.004) dirty = true;
 
-    const pouring = outlet && open && flow.uHead.value > outlet.flow + outlet.length;
+    const pouring = outlet && flow.uHead.value > outlet.flow + outlet.length;
     if (!calm.matches) {
       if (pouring && layout.poolTop > y && layout.poolTop < y + h) {
         spray += dt * 46;
@@ -574,11 +535,6 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
         splash.burst(outlet.x, -layout.poolTop + 2, depth(), drops, { up: 330, spread: 150, size: 4.2 * layout.scale, floor: -layout.poolTop - 10 });
       }
       if (splash.step(dt)) dirty = true;
-      if (shake > 0) {
-        shake = Math.max(0, shake - dt * 1.8);
-        specs.get('main').group.position.x = Math.sin(now * 0.075) * 4 * shake * shake;
-        dirty = true;
-      }
     }
 
     if (!dirty) return;
@@ -632,21 +588,6 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
   // Người xem không muốn chờ thì cuộn, chạm hoặc gõ phím để đi nhanh qua màn mở đầu.
   for (const type of ['wheel', 'pointerdown', 'keydown']) addEventListener(type, () => tunnel?.hurry(), { passive: true });
 
-  const ray = new T.Raycaster();
-  const hitsValve = (e) => {
-    if (!valve || scrollY > layout.stages[0].bottom) return false;
-    const p = new T.Vector2((e.clientX / layout.W) * 2 - 1, 1 - (e.clientY / canvas.clientHeight) * 2);
-    ray.setFromCamera(p, camera);
-    return ray.intersectObject(valve.object, true).length > 0;
-  };
-  const heroStage = document.querySelector('[data-stage="valve"]');
-  heroStage.addEventListener('click', (e) => {
-    if (!e.target.closest('button') && hitsValve(e)) setValve(!open);
-  });
-  heroStage.addEventListener('pointermove', (e) => {
-    heroStage.style.cursor = hitsValve(e) ? 'pointer' : '';
-  });
-
   let queued = 0;
   const queueRebuild = () => {
     cancelAnimationFrame(queued);
@@ -657,10 +598,12 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro, onValve }) 
   document.fonts.ready.then(queueRebuild);
 
   rebuildAll();
+  flow.uHead.value = calm.matches ? 1e8 : valveFlow;
+  flow.uTail.value = calm.matches ? -1e9 : valveFlow - 1e6;
   requestAnimationFrame((now) => {
     lastTime = now;
     frame(now);
   });
 
-  return { toggleValve: () => setValve(!open), setSize };
+  return { setSize };
 }
