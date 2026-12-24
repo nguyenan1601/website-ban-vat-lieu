@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "website-ban-vat-lieu",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "website-ban-vat-lieu",
+      "database_id": "6d0c982e-1644-4a02-b771-be2f21eb2a93",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { checkLogin, endSession, hashPassword, hasSession, sha256, startSession } from './auth.js';
+import { SECURITY_HEADERS } from './headers.js';
+import { renderPage } from './render/page.js';
+import { normalizeContent, normalizeQuote, ValidationError } from './schema.js';
+
+const QUOTE_STATUSES = new Set(['new', 'contacted', 'done']);
+const MINUTE = 60_000;
+const MAX_IMAGE = 1_900_000; // D1 giới hạn 2 MB mỗi dòng.
+const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' };
+
+// Nhận diện ảnh theo nội dung file, không tin tên file hay kiểu do trình duyệt khai báo.
+function imageExtension(bytes) {
+  const ascii = (from, to) => String.fromCharCode(...bytes.subarray(from, to));
+  if (bytes.length < 16) return null;
+  if (bytes[0] === 0x89 && ascii(1, 4) === 'PNG') return 'png';
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpg';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
+  if (ascii(4, 12) === 'ftypavif') return 'avif';
+  return null;
+}
+
+const readJson = async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object') throw new ValidationError('Dữ liệu gửi lên không hợp lệ.');
+  return body;
+};
+
+const limitBody = (maxSize, message) =>
+  bodyLimit({ maxSize, onError: (c) => c.json({ error: message }, 413) });
+
+/**
+ * getContext(c) trả về { store, admin: { username, password }, ip, secure } cho mỗi yêu cầu.
+ * Cloudflare và Node cung cấp các giá trị này theo cách riêng.
+ */
+export function createApp(getContext) {
+  const app = new Hono();
+
+  app.use(async (c, next) => {
+    c.set('ctx', getContext(c));
+    await next();
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.header(name, value);
+  });
+
+  const rateLimit = (name, max, minutes, message) => async (c, next) => {
+    const { store, ip } = c.get('ctx');
+    if ((await store.countHit(`${name}:${ip}`, Date.now(), minutes * MINUTE)) > max) {
+      return c.json({ error: message }, 429);
+    }
+    await next();
+  };
+
+  app.get('/', async (c) => {
+    c.header('Cache-Control', 'no-cache');
+    return c.html(renderPage(await c.get('ctx').store.getContent()));
+  });
+
+  app.get('/uploads/:name', async (c) => {
+    const file = await c.get('ctx').store.getUpload(c.req.param('name'));
+    if (!file) return c.text('Không tìm thấy ảnh.', 404);
+    return c.body(file.bytes, 200, {
+      'Content-Type': file.type,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    });
+  });
+
+  // Chặn website khác gửi yêu cầu thay đổi dữ liệu (CSRF).
+  app.use('/api/*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    const origin = c.req.header('origin');
+    if (c.req.method !== 'GET' && origin) {
+      const host = URL.canParse(origin) ? new URL(origin).host : null;
+      if (host !== c.req.header('host')) {
+        return c.json({ error: 'Yêu cầu đến từ một website khác nên bị từ chối.' }, 403);
+      }
+    }
+    await next();
+  });
+
+  app.post(
+    '/api/quotes',
+    limitBody(64_000, 'Danh sách quá dài. Rút gọn ghi chú rồi gửi lại.'),
+    rateLimit('quote', 8, 10, 'Bạn đã gửi nhiều lần. Đợi 10 phút rồi gửi lại, hoặc gọi điện cho cửa hàng.'),
+    async (c) => {
+      const { store } = c.get('ctx');
+      const body = await readJson(c);
+      // Ô "website" bị ẩn với người dùng; chỉ bot mới điền.
+      if (!body.website) await store.addQuote(normalizeQuote(body, await store.getContent()));
+      return c.json({ ok: true }, 201);
+    },
+  );
+
+  app.post(
+    '/api/admin/login',
+    limitBody(4_000, 'Dữ liệu gửi lên không hợp lệ.'),
+    rateLimit('login', 10, 15, 'Đăng nhập quá nhiều lần. Đợi 15 phút rồi thử lại.'),
+    async (c) => {
+      const { store, admin, secure } = c.get('ctx');
+      const { username, password } = await readJson(c);
+      if (!(await checkLogin(store, admin, username, password))) {
+        return c.json({ error: 'Tên đăng nhập hoặc mật khẩu không đúng.' }, 401);
+      }
+      await store.deleteExpired(Date.now());
+      await startSession(c, store, secure);
+      return c.json({ ok: true });
+    },
+  );
+
+  const admin = new Hono();
+  admin.use(async (c, next) => {
+    if (!(await hasSession(c, c.get('ctx').store))) {
+      return c.json({ error: 'Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục.' }, 401);
+    }
+    await next();
+  });
+
+  admin.post('/logout', async (c) => {
+    const { store, secure } = c.get('ctx');
+    await endSession(c, store, secure);
+    return c.json({ ok: true });
+  });
+
+  admin.get('/content', async (c) => c.json(await c.get('ctx').store.getContent()));
+  admin.put('/content', limitBody(1_000_000, 'Nội dung quá dài.'), async (c) =>
+    c.json(await c.get('ctx').store.setContent(await readJson(c))),
+  );
+
+  // Dựng thử trang từ nội dung chưa lưu.
+  admin.post('/preview', limitBody(1_000_000, 'Nội dung quá dài.'), async (c) =>
+    c.html(renderPage(normalizeContent(await readJson(c)))),
+  );
+
+  const GONE = 'Yêu cầu báo giá này đã bị xóa.';
+  admin.get('/quotes', async (c) => c.json(await c.get('ctx').store.listQuotes()));
+  admin.patch('/quotes/:id', async (c) => {
+    const { status } = await readJson(c);
+    if (!QUOTE_STATUSES.has(status)) throw new ValidationError('Trạng thái không hợp lệ.');
+    const found = await c.get('ctx').store.setQuoteStatus(c.req.param('id'), status);
+    return found ? c.json({ ok: true }) : c.json({ error: GONE }, 404);
+  });
+  admin.delete('/quotes/:id', async (c) => {
+    const found = await c.get('ctx').store.deleteQuote(c.req.param('id'));
+    return found ? c.json({ ok: true }) : c.json({ error: GONE }, 404);
+  });
+
+  admin.post('/upload', limitBody(MAX_IMAGE, 'Ảnh quá lớn. Chọn ảnh dưới 1,9 MB.'), async (c) => {
+    const bytes = new Uint8Array(await c.req.arrayBuffer());
+    const extension = imageExtension(bytes);
+    if (!extension) throw new ValidationError('Chỉ nhận ảnh PNG, JPG, WebP hoặc AVIF.');
+    const name = `${(await sha256(bytes)).slice(0, 24)}.${extension}`;
+    await c.get('ctx').store.addUpload(name, IMAGE_TYPES[extension], bytes);
+    return c.json({ url: `/uploads/${name}` }, 201);
+  });
+
+  admin.post('/password', limitBody(4_000, 'Mật khẩu quá dài.'), async (c) => {
+    const { store, admin: initial, secure } = c.get('ctx');
+    const { current, next } = await readJson(c);
+    const username = (await store.getAdmin())?.username ?? (initial?.username || 'admin');
+    if (!(await checkLogin(store, initial, username, current))) {
+      throw new ValidationError('Mật khẩu hiện tại không đúng.');
+    }
+    await store.setAdmin({ username, passwordHash: await hashPassword(next) });
+    await store.deleteAllSessions();
+    await startSession(c, store, secure);
+    return c.json({ ok: true });
+  });
+
+  app.route('/api/admin', admin);
+
+  app.notFound((c) =>
+    c.req.path.startsWith('/api/')
+      ? c.json({ error: 'Không có địa chỉ này.' }, 404)
+      : c.text('Không tìm thấy trang.', 404),
+  );
+
+  app.onError((error, c) => {
+    if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
+    console.error(error);
+    return c.json({ error: 'Máy chủ gặp lỗi. Thử lại sau ít phút.' }, 500);
+  });
+
+  return app;
+}

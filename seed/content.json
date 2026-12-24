@@ -1,0 +1,278 @@
+{
+  "site": {
+    "name": "Thông Suốt",
+    "tagline": "Ống nước và vật liệu nước",
+    "seoTitle": "Thông Suốt: ống nước PVC-U, PPR, HDPE và phụ kiện",
+    "seoDescription": "Bán ống nước PVC-U, PPR, HDPE đủ cỡ Ø20 đến Ø200, kèm phụ kiện, van, keo dán. Chọn cỡ, nhập số mét, nhận báo giá trong ngày.",
+    "phone": "0900 000 000",
+    "zalo": "0900000000",
+    "email": "baogia@thongsuot.example",
+    "address": "Số 00 Quốc lộ 1A, TP. Hồ Chí Minh",
+    "hours": "Thứ hai đến thứ bảy, 7:00 đến 17:30",
+    "notice": "Tên cửa hàng, giá và thông tin liên hệ trên trang là dữ liệu mẫu."
+  },
+  "hero": {
+    "title": "Ống nước đủ cỡ, giao thẳng công trình",
+    "text": "PVC-U, PPR và HDPE từ Ø20 đến Ø200, kèm phụ kiện, van, keo dán. Chọn cỡ, nhập số mét, nhận báo giá trong ngày.",
+    "cta": "Chọn ống"
+  },
+  "lines": [
+    {
+      "id": "pvc-u",
+      "name": "Ống PVC-U",
+      "code": "PVC-U",
+      "visible": true,
+      "summary": "Ống nhựa cứng dán keo, nhẹ và dễ cắt. Loại phổ biến nhất cho nước lạnh trong nhà, thoát nước và thông hơi.",
+      "use": "Cấp nước lạnh, thoát nước, thông hơi",
+      "temp": "Tối đa 45 °C",
+      "joint": "Dán keo",
+      "standard": "TCVN 8491:2011",
+      "unitName": "cây",
+      "unitLength": 4,
+      "fitting": "socket",
+      "pipeColor": "#a9b4bb",
+      "stripeColor": "",
+      "background": "#e4eaec",
+      "sizes": [
+        { "d": 21, "wall": 1.6, "pn": 15, "price": 8900 },
+        { "d": 27, "wall": 1.8, "pn": 12, "price": 12600 },
+        { "d": 34, "wall": 2, "pn": 12, "price": 17500 },
+        { "d": 42, "wall": 2.1, "pn": 9, "price": 23400 },
+        { "d": 49, "wall": 2.4, "pn": 9, "price": 30500 },
+        { "d": 60, "wall": 2.8, "pn": 9, "price": 43800 },
+        { "d": 90, "wall": 2.9, "pn": 6, "price": 68500 },
+        { "d": 114, "wall": 3.8, "pn": 6, "price": 114000 },
+        { "d": 168, "wall": 4.3, "pn": 5, "price": 189000 }
+      ]
+    },
+    {
+      "id": "ppr",
+      "name": "Ống PPR",
+      "code": "PPR",
+      "visible": true,
+      "summary": "Ống hàn nhiệt, chỗ nối liền khối với thân ống nên rất ít rò. Dùng cho đường nước nóng, máy năng lượng mặt trời và ống âm tường.",
+      "use": "Nước nóng, nước lạnh, ống âm tường",
+      "temp": "Tối đa 70 °C với loại PN20",
+      "joint": "Hàn nhiệt",
+      "standard": "TCVN 10097, DIN 8077",
+      "unitName": "cây",
+      "unitLength": 4,
+      "fitting": "weld",
+      "pipeColor": "#f1f4f1",
+      "stripeColor": "#17a05f",
+      "background": "#0b6b48",
+      "sizes": [
+        { "d": 20, "wall": 2.3, "pn": 10, "price": 23500 },
+        { "d": 25, "wall": 2.8, "pn": 10, "price": 41800 },
+        { "d": 32, "wall": 2.9, "pn": 10, "price": 54500 },
+        { "d": 40, "wall": 3.7, "pn": 10, "price": 72800 },
+        { "d": 50, "wall": 4.6, "pn": 10, "price": 106500 },
+        { "d": 63, "wall": 5.8, "pn": 10, "price": 169500 },
+        { "d": 75, "wall": 6.8, "pn": 10, "price": 236000 },
+        { "d": 90, "wall": 8.2, "pn": 10, "price": 343500 },
+        { "d": 110, "wall": 10, "pn": 10, "price": 549500 }
+      ]
+    },
+    {
+      "id": "hdpe",
+      "name": "Ống HDPE",
+      "code": "HDPE PE100",
+      "visible": true,
+      "summary": "Ống dẻo, chịu va đập và uốn được theo địa hình. Cỡ nhỏ bán theo cuộn nên ít mối nối, hợp với đường ống chôn đất và tưới tiêu.",
+      "use": "Chôn đất, tưới tiêu, cấp nước ngoài trời",
+      "temp": "Tối đa 40 °C",
+      "joint": "Khớp ren hoặc hàn đối đầu",
+      "standard": "TCVN 7305, ISO 4427",
+      "unitName": "cuộn",
+      "unitLength": 50,
+      "fitting": "compression",
+      "pipeColor": "#1d2125",
+      "stripeColor": "#2f7de1",
+      "background": "#ffc52e",
+      "sizes": [
+        { "d": 20, "wall": 2, "pn": 16, "price": 8300 },
+        { "d": 25, "wall": 2, "pn": 12.5, "price": 10600 },
+        { "d": 32, "wall": 2, "pn": 10, "price": 14200 },
+        { "d": 40, "wall": 2.4, "pn": 10, "price": 21700 },
+        { "d": 50, "wall": 3, "pn": 10, "price": 33400 },
+        { "d": 63, "wall": 3.8, "pn": 10, "price": 53200 },
+        { "d": 90, "wall": 5.4, "pn": 10, "price": 107500 }
+      ]
+    }
+  ],
+  "shop": {
+    "visible": true,
+    "title": "Phụ kiện, van và keo",
+    "text": "Lấy cùng đơn với ống để đi chung một chuyến xe."
+  },
+  "products": [
+    {
+      "id": "cut-90-pvc",
+      "name": "Cút 90° PVC-U",
+      "category": "Phụ kiện PVC",
+      "description": "Đổi hướng ống một góc vuông. Đủ cỡ Ø21 đến Ø168.",
+      "unit": "cái",
+      "price": 3200,
+      "image": "/img/products/cut-90-pvc.webp",
+      "visible": true
+    },
+    {
+      "id": "te-pvc",
+      "name": "Tê đều PVC-U",
+      "category": "Phụ kiện PVC",
+      "description": "Chia một đường nước thành hai nhánh cùng cỡ.",
+      "unit": "cái",
+      "price": 4600,
+      "image": "/img/products/te-pvc.webp",
+      "visible": true
+    },
+    {
+      "id": "mang-song-pvc",
+      "name": "Măng sông PVC-U",
+      "category": "Phụ kiện PVC",
+      "description": "Nối thẳng hai đầu ống cùng cỡ.",
+      "unit": "cái",
+      "price": 2400,
+      "image": "/img/products/mang-song-pvc.webp",
+      "visible": true
+    },
+    {
+      "id": "con-thu-pvc",
+      "name": "Côn thu PVC-U",
+      "category": "Phụ kiện PVC",
+      "description": "Chuyển từ ống lớn sang ống nhỏ.",
+      "unit": "cái",
+      "price": 3900,
+      "image": "/img/products/con-thu-pvc.webp",
+      "visible": true
+    },
+    {
+      "id": "van-bi-pvc",
+      "name": "Van bi PVC tay đỏ",
+      "category": "Van và vòi",
+      "description": "Đóng mở nhanh một phần tư vòng, có hai đầu rắc co để tháo rời.",
+      "unit": "cái",
+      "price": 58000,
+      "image": "/img/products/van-bi-pvc.webp",
+      "visible": true
+    },
+    {
+      "id": "voi-dong",
+      "name": "Vòi nước đồng Ø21",
+      "category": "Van và vòi",
+      "description": "Ren ngoài 1/2 inch, thân đồng, tay gạt.",
+      "unit": "cái",
+      "price": 76000,
+      "image": "/img/products/voi-dong.webp",
+      "visible": true
+    },
+    {
+      "id": "cut-ren-ppr",
+      "name": "Cút ren trong PPR",
+      "category": "Phụ kiện PPR",
+      "description": "Đầu ren đồng để gắn vòi, sen hoặc máy nước nóng.",
+      "unit": "cái",
+      "price": 46500,
+      "image": "/img/products/cut-ren-ppr.webp",
+      "visible": true
+    },
+    {
+      "id": "te-ppr",
+      "name": "Tê đều PPR",
+      "category": "Phụ kiện PPR",
+      "description": "Hàn nhiệt, dùng cho cả nước nóng và nước lạnh.",
+      "unit": "cái",
+      "price": 9800,
+      "image": "/img/products/te-ppr.webp",
+      "visible": true
+    },
+    {
+      "id": "khop-noi-hdpe",
+      "name": "Khớp nối ren HDPE",
+      "category": "Phụ kiện HDPE",
+      "description": "Siết tay, không cần máy hàn. Tháo ra dùng lại được.",
+      "unit": "cái",
+      "price": 27000,
+      "image": "/img/products/khop-noi-hdpe.webp",
+      "visible": true
+    },
+    {
+      "id": "keo-dan-ong",
+      "name": "Keo dán ống PVC 500 g",
+      "category": "Vật tư lắp đặt",
+      "description": "Hộp có cọ quét sẵn trong nắp.",
+      "unit": "hộp",
+      "price": 68000,
+      "image": "/img/products/keo-dan-ong.webp",
+      "visible": true
+    },
+    {
+      "id": "bang-tan",
+      "name": "Băng tan quấn ren",
+      "category": "Vật tư lắp đặt",
+      "description": "Quấn 8 đến 12 vòng theo chiều siết ren.",
+      "unit": "cuộn",
+      "price": 5000,
+      "image": "/img/products/bang-tan.webp",
+      "visible": true
+    },
+    {
+      "id": "kep-ong",
+      "name": "Kẹp ống inox",
+      "category": "Vật tư lắp đặt",
+      "description": "Giữ ống sát tường, kèm vít và tắc kê.",
+      "unit": "cái",
+      "price": 7500,
+      "image": "/img/products/kep-ong.webp",
+      "visible": true
+    }
+  ],
+  "steps": {
+    "visible": true,
+    "title": "Từ danh sách đến chân công trình",
+    "items": [
+      {
+        "title": "Gửi danh sách",
+        "text": "Chọn ngay trên trang, hoặc chụp bảng vật tư gửi qua Zalo."
+      },
+      {
+        "title": "Nhận báo giá",
+        "text": "Có đơn giá, số cây và phí giao trong ngày làm việc."
+      },
+      {
+        "title": "Nhận hàng",
+        "text": "Xe tải nhỏ vào được hẻm, xe cẩu chở ống lớn. Đếm đủ rồi mới ký."
+      },
+      {
+        "title": "Trả phần dư",
+        "text": "Ống còn nguyên cây, chưa cắt được trả lại trong 14 ngày."
+      }
+    ]
+  },
+  "faq": {
+    "visible": true,
+    "title": "Hỏi trước khi mua",
+    "items": [
+      {
+        "q": "Nhà ở nên dùng ống PVC-U hay PPR?",
+        "a": "Nước lạnh và thoát nước dùng PVC-U là đủ và rẻ hơn. Đường nước nóng, đường nối máy năng lượng mặt trời hoặc ống chôn trong tường nên dùng PPR vì chịu nhiệt và mối hàn liền khối."
+      },
+      {
+        "q": "PN10 khác PN20 ở chỗ nào?",
+        "a": "PN là áp suất làm việc tính bằng bar ở 20 °C. Với ống PPR, PN10 dùng cho nước lạnh, còn PN20 có thành dày hơn và dùng cho nước nóng."
+      },
+      {
+        "q": "Ống Ø20 và Ø21 có lắp chung được không?",
+        "a": "Không lắp trực tiếp được. Ø21 là ống PVC-U hệ inch, còn Ø20 là ống hệ mét như PPR hoặc HDPE. Cần một đầu nối ren trong và một đầu nối ren ngoài để chuyển."
+      },
+      {
+        "q": "Có cắt lẻ theo mét không?",
+        "a": "Ống PVC-U và PPR bán theo cây 4 m. Ống HDPE cỡ nhỏ bán theo cuộn và có thể cắt theo số mét bạn cần."
+      }
+    ]
+  },
+  "contact": {
+    "title": "Gửi danh sách, nhận báo giá trong ngày",
+    "text": "Để lại số điện thoại, cửa hàng gọi lại để chốt cỡ ống và phí giao."
+  }
+}

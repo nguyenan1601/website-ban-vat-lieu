@@ -1,0 +1,27 @@
+{
+  "name": "website-ban-vat-lieu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Website bán ống nước và vật liệu nước, có 3D và trang quản trị",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/node/server.js",
+    "dev": "node --watch src/node/server.js",
+    "test": "node --test",
+    "build:three": "esbuild tools/three-entry.js --bundle --minify --format=esm --legal-comments=eof --outfile=public/vendor/three.js",
+    "cf:dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "cf:deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.5"
+  }
+}
