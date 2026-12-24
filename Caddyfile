@@ -1,0 +1,4 @@
+# SITE_ADDRESS lấy từ file .env. Là tên miền thì Caddy tự xin và gia hạn chứng chỉ HTTPS.
+{$SITE_ADDRESS} {
+	reverse_proxy web:3000
+}

@@ -1,0 +1,44 @@
+name: website-ban-vat-lieu
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  web:
+    <<: *common
+    build: .
+    environment:
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      BEHIND_PROXY: "1"
+    volumes:
+      - data:/app/data
+    # Chỉ mở trong nội bộ VPS, dành cho người đã có sẵn Nginx. Khách vào qua Caddy.
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

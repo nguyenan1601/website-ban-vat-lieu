@@ -1,0 +1,8 @@
+# Chỉ đưa vào image những gì website cần để chạy.
+*
+!package.json
+!package-lock.json
+!migrations
+!seed
+!src
+!public

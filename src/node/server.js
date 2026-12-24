@@ -1,7 +1,6 @@
 // Điểm vào khi chạy trên VPS hoặc máy cá nhân.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { serveStatic } from '@hono/node-server/serve-static';
@@ -11,35 +10,26 @@ import { createApp } from '../app.js';
 import { hashPassword, randomToken } from '../auth.js';
 import { SECURITY_HEADERS } from '../headers.js';
 import { createStore } from '../store.js';
+import { adminPassword, adminUser, behindProxy, databaseFile, port, root } from './config.js';
 import { openDatabase } from './sqlite.js';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-try {
-  process.loadEnvFile(path.join(root, '.env'));
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error;
-}
-
-const { PORT = '3000', DATA_DIR = 'data', ADMIN_USER = 'admin', ADMIN_PASSWORD, BEHIND_HTTPS_PROXY } = process.env;
-const behindProxy = BEHIND_HTTPS_PROXY === '1';
-
-const dataDir = path.resolve(root, DATA_DIR);
-mkdirSync(dataDir, { recursive: true });
 const schema = readFileSync(path.join(root, 'migrations', '0001_init.sql'), 'utf8');
-const store = createStore(openDatabase(path.join(dataDir, 'site.db'), schema));
+const database = openDatabase(databaseFile, schema);
+const store = createStore(database);
 
-if (!ADMIN_PASSWORD && !(await store.getAdmin())) {
+if (!adminPassword && !(await store.getAdmin())) {
   const password = randomToken(8);
-  await store.setAdmin({ username: ADMIN_USER, passwordHash: await hashPassword(password) });
-  console.log(`\nTài khoản quản trị: ${ADMIN_USER}\nMật khẩu (chỉ hiện một lần này): ${password}`);
+  await store.setAdmin({ username: adminUser, passwordHash: await hashPassword(password) });
+  console.log(`\nTài khoản quản trị: ${adminUser}\nMật khẩu (chỉ hiện một lần này): ${password}`);
 }
 
 const site = createApp((c) => ({
   store,
-  admin: { username: ADMIN_USER, password: ADMIN_PASSWORD },
-  // Nginx/Caddy nối IP thật của khách vào cuối X-Forwarded-For.
+  admin: { username: adminUser, password: adminPassword },
+  // Caddy/Nginx nối IP thật của khách vào cuối X-Forwarded-For.
   ip: (behindProxy && c.req.header('x-forwarded-for')?.split(',').at(-1).trim()) || getConnInfo(c).remote.address,
-  secure: behindProxy,
+  // Cookie chỉ bỏ cờ Secure khi proxy nói rõ là đang chạy HTTP, tức là VPS chưa gắn tên miền.
+  secure: behindProxy && c.req.header('x-forwarded-proto') !== 'http',
 }));
 
 const app = new Hono();
@@ -55,6 +45,17 @@ app.use(
 );
 app.route('/', site);
 
-serve({ fetch: app.fetch, port: Number(PORT) }, ({ port }) => {
+const server = serve({ fetch: app.fetch, port }, () => {
   console.log(`\nTrang web:  http://localhost:${port}\nQuản trị:   http://localhost:${port}/admin/\n`);
 });
+
+// Docker và systemd gửi SIGTERM khi dừng: trả lời nốt yêu cầu đang dở rồi đóng dữ liệu.
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    server.close(() => {
+      database.close();
+      process.exit(0);
+    });
+    server.closeIdleConnections();
+  });
+}

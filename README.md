@@ -53,19 +53,60 @@ Khi tên miền đã nằm trong cùng tài khoản Cloudflare, thêm vào `wran
 "routes": [{ "pattern": "tenmien.vn", "custom_domain": true }]
 ```
 
-## Chuyển sang VPS
+## Chạy trên VPS bằng Docker
 
-1. Chép mã nguồn lên VPS, chạy `npm install --omit=dev`, chép `.env.example` thành `.env` và bật `BEHIND_HTTPS_PROXY=1`.
-2. Muốn mang dữ liệu từ Cloudflare về, xuất ra file rồi nạp vào **trước khi chạy lần đầu**:
+VPS cần Docker kèm Docker Compose ([hướng dẫn cài](https://docs.docker.com/engine/install/)) và mở cổng 80, 443.
 
-   ```sh
-   npx wrangler d1 export DB --remote --output site.sql
-   mkdir -p data && sqlite3 data/site.db < site.sql
-   ```
+```sh
+git clone https://github.com/nguyenan1601/website-ban-vat-lieu.git
+cd website-ban-vat-lieu
+cp .env.example .env
+docker compose up -d --build
+docker compose logs web
+```
 
-3. Chạy `npm start` dưới systemd hoặc pm2, đặt sau Nginx hoặc Caddy có HTTPS. Proxy phải giữ nguyên header `Host` và gửi `X-Forwarded-For`.
+Lệnh cuối hiện mật khẩu quản trị nếu bạn không tự đặt `ADMIN_PASSWORD` trong `.env`. Vào trang web bằng địa chỉ IP của VPS.
 
-Sao lưu chỉ cần chép thư mục `data/`.
+### Gắn tên miền và HTTPS
+
+1. Tạo bản ghi A trỏ tên miền về IP của VPS. Nếu tên miền nằm trên Cloudflare, chọn **DNS only** (đám mây xám). Bật đám mây cam thì website thấy IP của Cloudflare thay vì IP của khách, và giới hạn chống gửi dồn dập sẽ chặn nhầm nhiều khách cùng lúc.
+2. Sửa `.env`: `SITE_ADDRESS=tenmien.vn, www.tenmien.vn`
+3. Chạy `docker compose up -d`. Caddy tự xin và gia hạn chứng chỉ HTTPS.
+
+Khi chưa có HTTPS, mật khẩu đi qua mạng không được mã hóa. Đổi mật khẩu quản trị sau khi gắn tên miền.
+
+### Mang dữ liệu từ Cloudflare về
+
+Làm **trước khi chạy website lần đầu** trên VPS. Trên máy đã đăng nhập Cloudflare:
+
+```sh
+npx wrangler d1 export DB --remote --output site.sql
+```
+
+Chép `site.sql` lên VPS rồi nạp vào:
+
+```sh
+docker compose run --build --rm -T --no-deps web node src/node/import.js < site.sql
+```
+
+File này chứa thông tin khách hàng, xóa đi sau khi nạp xong.
+
+### Việc thường làm
+
+| Việc | Lệnh |
+| --- | --- |
+| Cập nhật bản mới | `git pull && docker compose up -d --build` |
+| Xem nhật ký | `docker compose logs -f web` |
+| Dừng website | `docker compose down` |
+| Sao lưu | `docker compose stop web && docker compose cp web:/app/data ./sao-luu; docker compose start web` |
+
+Dữ liệu nằm trong volume `data` nên còn nguyên khi cập nhật. Đừng thêm `--volumes` vào lệnh `down`: tùy chọn đó xóa hết dữ liệu.
+
+VPS đã có sẵn Nginx thì chỉ chạy `docker compose up -d --build web` rồi trỏ Nginx về `127.0.0.1:3000`, giữ header `Host` và gửi kèm `X-Forwarded-For`, `X-Forwarded-Proto`.
+
+### Không dùng Docker
+
+Cài Node.js 22.13 trở lên, chạy `npm install --omit=dev`, chép `.env.example` thành `.env`, bật `BEHIND_PROXY=1`, rồi chạy `npm start` dưới systemd hoặc pm2 sau Nginx hoặc Caddy. Nạp dữ liệu bằng `node src/node/import.js < site.sql`. Sao lưu bằng cách dừng website rồi chép thư mục `data/`.
 
 ## Mã nguồn
 
@@ -73,6 +114,7 @@ Sao lưu chỉ cần chép thư mục `data/`.
 | --- | --- |
 | `src/app.js` | Các địa chỉ web và API, dùng chung cho Cloudflare và VPS |
 | `src/worker.js`, `src/node/` | Điểm vào riêng cho Cloudflare và cho Node |
+| `Dockerfile`, `compose.yaml`, `Caddyfile` | Chạy trên VPS bằng Docker, kiểm tra bằng `test/docker.sh` |
 | `src/store.js`, `migrations/` | Dữ liệu (Cloudflare D1 hoặc SQLite) |
 | `src/schema.js` | Kiểm tra nội dung trước khi lưu |
 | `src/render/` | Dựng HTML phía server |
