@@ -19,6 +19,12 @@ finish() {
 }
 trap finish EXIT
 
+has() { # $1: chuỗi cần có, còn lại: tham số cho curl
+  local want=$1; shift
+  curl -fsSk -o "$dir/page" "$@"
+  grep -q "$want" "$dir/page"
+}
+
 login() { # $1: địa chỉ gốc, in ra header trả về
   curl -skS -D - -o /dev/null -c "$dir/cookies" -H "Origin: $1" -H 'Content-Type: application/json' \
     -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASSWORD\"}" "$1/api/admin/login"
@@ -41,17 +47,17 @@ step 'website chạy bằng tài khoản thường'
 [ "$(docker compose exec -T web id -un)" = node ]
 
 step 'trang chủ và file tĩnh qua cổng 80'
-curl -fsS http://localhost/ | grep -q 'Ống PVC-U'
-curl -fsS http://localhost/admin/ | grep -q 'Quản trị website'
+has 'Ống PVC-U' http://localhost/
+has 'Quản trị website' http://localhost/admin/
 curl -fsS -o /dev/null http://localhost/img/products/van-bi-pvc.webp
 
 step 'đăng nhập bằng HTTP khi chưa có tên miền'
 login http://localhost > "$dir/http"
 grep -q '^HTTP/1.1 200' "$dir/http"
-if grep -i '^set-cookie' "$dir/http" | grep -qi 'secure'; then exit 1; fi
+if grep -Eqi '^set-cookie:.*; secure' "$dir/http"; then exit 1; fi
 
 step 'dữ liệu đã nạp hiện trong trang quản trị'
-curl -fsS -b "$dir/cookies" http://localhost/api/admin/quotes | grep -q 'Khách cũ'
+has 'Khách cũ' -b "$dir/cookies" http://localhost/api/admin/quotes
 
 step 'khách gửi yêu cầu báo giá'
 curl -fsS -H 'Content-Type: application/json' -d '{"name":"Khách mới","phone":"0900000001","items":[]}' http://localhost/api/quotes >/dev/null
@@ -71,9 +77,8 @@ docker compose up -d --wait --wait-timeout 90
 for _ in $(seq 20); do curl -skf -o /dev/null https://localhost/ && break; sleep 1; done
 login https://localhost > "$dir/https"
 grep -Eq '^HTTP/[0-9.]+ 200' "$dir/https"
-grep -i '^set-cookie' "$dir/https" | grep -qi 'secure'
-curl -skf -b "$dir/cookies" https://localhost/api/admin/quotes > "$dir/quotes"
-grep -q 'Khách cũ' "$dir/quotes"
-grep -q 'Khách mới' "$dir/quotes"
+grep -Eqi '^set-cookie:.*; secure' "$dir/https"
+has 'Khách cũ' -b "$dir/cookies" https://localhost/api/admin/quotes
+grep -q 'Khách mới' "$dir/page"
 
 echo 'Tất cả đều đạt.'
