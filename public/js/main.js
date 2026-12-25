@@ -1,8 +1,10 @@
+import { startPreferences, t } from './preferences.js';
 import { startMotion } from './motion.js';
 import { startShop } from './shop.js';
 
 const root = document.documentElement;
 const data = JSON.parse(document.getElementById('site-data').textContent);
+startPreferences();
 const shop = startShop(data);
 
 const showcase = document.querySelector('.showcase');
@@ -17,10 +19,11 @@ if (showcase) {
     photos.forEach((photo, index) => { photo.hidden = index !== slide || !canvas.hidden; });
     showcase.querySelector('strong').textContent = photos[slide].alt;
     showcase.querySelector('small').textContent = `0${slide + 1} / 0${photos.length}`;
-    toggle.textContent = canvas.hidden ? 'Xem 3D' : 'Xem ảnh thật';
-    hint.textContent = canvas.hidden ? 'Ảnh sản phẩm' : '3D minh họa · Kéo để xoay';
-    if (!canvas.hidden) showModel(slide);
+    toggle.textContent = t(canvas.hidden ? 'Xem 3D' : 'Xem ảnh thật');
+    hint.textContent = t(canvas.hidden ? 'Ảnh sản phẩm' : '3D minh họa · Kéo để xoay');
+    if (!canvas.hidden) showModel?.(slide);
   }
+  document.addEventListener('localechange', update);
   for (const button of showcase.querySelectorAll('[data-slide]')) {
     button.addEventListener('click', () => {
       slide = (slide + Number(button.dataset.slide) + photos.length) % photos.length;

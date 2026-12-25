@@ -1,0 +1,182 @@
+const english = {
+  "Tiếng Anh": "English",
+  "Chế độ tối": "Dark mode",
+  "Đến nội dung chính": "Skip to main content",
+  "Điều hướng": "Navigation",
+  "Trang chủ": "Home",
+  "Phụ kiện": "Fittings",
+  "Thi công": "Installation",
+  "Hỏi đáp": "FAQ",
+  "Liên hệ": "Contact",
+  "Liên hệ tư vấn": "Contact us",
+  "Báo giá": "Quote",
+  "Gọi điện": "Call us",
+  "Nhắn Zalo": "Message on Zalo",
+  "Gửi email": "Email us",
+  "Chỉ đường": "Directions",
+  "Giờ mở cửa": "Opening hours",
+  "Cơ điện · APEC Technology": "M&E · APEC Technology",
+  "Khám phá phụ kiện": "Explore fittings",
+  "Cút 90°": "90° elbow",
+  "Chếch 120°": "120° bend",
+  "Ống tránh": "Conduit offset",
+  "Vai bò chữ U vượt dầm": "U-shaped beam bypass",
+  "Vượt dầm": "Beam bypass",
+  "Có đầu nong. Đổi hướng ống tại góc vuông.": "Socket end. Turns the conduit at a right angle.",
+  "Có đầu nong. Chuyển hướng ống theo góc xiên.": "Socket end. Changes the conduit direction at an angle.",
+  "Có đầu nong. Đi vòng qua tuyến ống giao cắt.": "Socket end. Routes one conduit over another.",
+  "Ghép từ 4 chếch 120° để đưa tuyến ống qua dầm.": "Four 120° bends route the conduit around a beam.",
+  "cái": "pc",
+  "bộ": "set",
+  "Mô hình minh họa. Kéo hoặc dùng phím mũi tên để xoay.": "3D model. Drag or use the arrow keys to rotate.",
+  "3D minh họa · Kéo để xoay": "3D model · Drag to rotate",
+  "Xem ảnh thật": "View photo",
+  "Xem 3D": "View 3D",
+  "Ảnh sản phẩm": "Product photo",
+  "Mẫu trước": "Previous fitting",
+  "Mẫu sau": "Next fitting",
+  "Danh mục sản phẩm": "Product catalogue",
+  "Lọc theo nhóm hàng": "Filter by category",
+  "Tất cả": "All",
+  "Thêm": "Add",
+  "Ứng dụng tại công trình": "Project examples",
+  "Danh sách đang trống. Chọn phụ kiện ở trên hoặc ghi nhu cầu vào ô ghi chú.": "Your list is empty. Add fittings above or describe what you need in the notes.",
+  "Tên của bạn": "Your name",
+  "Số điện thoại": "Phone number",
+  "Địa chỉ công trình": "Project address",
+  "Ghi chú": "Notes",
+  "Gửi yêu cầu báo giá": "Request a quote",
+  "Video thi công ống điện trên trần": "Ceiling conduit installation video",
+  "Văn phòng": "Office",
+  "Giờ làm việc": "Business hours",
+  "Xem bản đồ": "View map",
+  "Về đầu trang": "Back to top",
+  "Đóng ảnh": "Close photo",
+  "Liên hệ nhanh": "Quick contact",
+  "Gọi": "Call",
+  "Tạm tính": "Subtotal",
+  "Đã thêm": "Added",
+  "Dùng cho": "Application",
+  "Nhiệt độ nước": "Water temperature",
+  "Cách nối": "Joint type",
+  "Tiêu chuẩn": "Standard",
+  "Chọn cỡ ống, đường kính ngoài tính bằng mm": "Choose the outside diameter in mm",
+  "mỗi mét": "per metre",
+  "Số mét cần": "Metres required",
+  "Thêm vào báo giá": "Add to quote",
+  "Cỡ": "Size",
+  "Độ dày": "Thickness",
+  "Áp suất": "Pressure",
+  "Giá mỗi mét": "Price per metre",
+  "Giá liên hệ": "Ask for price",
+  "Nhập số mét để xem tạm tính.": "Enter the length in metres for an estimate.",
+  "Nhập số lượng nguyên từ 1 đến 1.000.000.": "Enter a whole number from 1 to 1,000,000.",
+  "Nhập tên để cửa hàng biết gọi cho ai.": "Enter your name.",
+  "Nhập số điện thoại có 9 đến 12 chữ số.": "Enter a phone number with 9 to 12 digits.",
+  "Danh sách đang trống. Chọn hàng ở trên hoặc ghi thứ bạn cần vào đây.": "Your list is empty. Add products above or describe what you need here.",
+  "Đang gửi…": "Sending…",
+  "Đã gửi. APEC sẽ liên hệ với bạn để xác nhận.": "Request sent. APEC will contact you to confirm.",
+  "Không kết nối được. Kiểm tra mạng rồi gửi lại.": "Connection failed. Check your network and try again.",
+  "Máy chủ chưa nhận được yêu cầu. Thử gửi lại.": "Your request could not be sent. Please try again.",
+  "Bạn đã gửi nhiều lần. Đợi 10 phút rồi gửi lại, hoặc gọi điện cho cửa hàng.": "Too many requests. Please wait 10 minutes or call us.",
+  "Máy chủ gặp lỗi. Thử lại sau ít phút.": "Server error. Please try again in a few minutes.",
+  "Cơ điện và sản xuất phụ kiện ống điện PVC": "M&E services and PVC electrical conduit fitting manufacturing",
+  "APEC Technology | Phụ kiện ống luồn dây điện PVC tại Hải Phòng": "APEC Technology | PVC electrical conduit fittings in Hai Phong",
+  "Phụ kiện PVC lắp ghép cho nhà dân dụng và tòa nhà cao tầng. Xem cút 90°, chếch 120°, ống tránh và vai bò vượt dầm của APEC Technology.": "Modular PVC conduit fittings for homes and high-rise buildings. Explore APEC Technology’s 90° elbows, 120° bends, offsets and beam bypasses.",
+  "Số 14/568 đường An Đồng, phường An Hải, TP. Hải Phòng, Việt Nam": "14/568 An Dong Street, An Hai Ward, Hai Phong, Vietnam",
+  "7:30 – 11:30 và 13:30 – 17:30": "7:30 – 11:30 and 13:30 – 17:30",
+  "Phụ kiện ống điện PVC lắp ghép": "Modular PVC conduit fittings",
+  "Cút, chếch và ống tránh được tạo hình sẵn. Thợ điện có thể lắp trực tiếp tại công trình, giảm thời gian uốn ống và hạn chế hao hụt vật tư.": "Preformed elbows, bends and offsets let electricians install conduit on site with less bending and less material waste.",
+  "Xem phụ kiện": "Browse fittings",
+  "Chọn phụ kiện theo cỡ ống": "Find fittings by conduit size",
+  "Giá tham khảo theo từng mã sản phẩm. Chọn Thêm để đưa phụ kiện vào yêu cầu báo giá.": "Prices are indicative for each product code. Select Add to include a fitting in your quote request.",
+  "Thi công thực tế": "On-site installations",
+  "Đi ống trên trần": "Ceiling runs",
+  "Bố trí các tuyến ống luồn dây song song trên trần bê tông.": "Run conduits in parallel along a concrete ceiling.",
+  "Chuyển hướng ở góc tường": "Turning a corner",
+  "Dùng phụ kiện định hình để các tuyến ống ôm theo góc tường.": "Use preformed fittings to follow the corner of a wall.",
+  "Đi ống trên sàn": "Floor runs",
+  "Đưa ống từ mặt sàn đến các vị trí chờ trên tường.": "Route conduits from the floor to connection points on the wall.",
+  "Tư vấn chọn phụ kiện": "Choosing the right fitting",
+  "Khi nào dùng ống tránh, khi nào dùng vai bò?": "When should I use an offset or a beam bypass?",
+  "Ống tránh giúp một tuyến ống đi qua tuyến khác tại điểm giao. Vai bò chữ U dùng để đưa ống qua dầm.": "An offset lets one conduit cross another. A U-shaped bypass takes the conduit around a beam.",
+  "APEC phục vụ những công trình nào?": "What types of projects does APEC handle?",
+  "APEC Technology sản xuất phụ kiện ống điện PVC và thi công cơ điện cho nhà dân dụng và tòa nhà cao tầng.": "APEC Technology manufactures PVC electrical conduit fittings and provides mechanical and electrical installation services for homes and high-rise buildings.",
+  "Cần gửi gì để nhận báo giá?": "What do I need to request a quote?",
+  "Gửi mã sản phẩm, cỡ ống và số lượng cần dùng. Nếu chưa rõ loại phụ kiện, bạn có thể gửi ảnh vị trí thi công qua Zalo để được tư vấn.": "Send the product code, conduit size and quantity. If you need help choosing a fitting, send us a photo of the installation area via Zalo.",
+  "Nhận tư vấn và báo giá": "Get advice and a quote",
+  "Để lại số điện thoại và ghi số lượng theo từng mã. APEC sẽ liên hệ để xác nhận nhu cầu.": "Leave your phone number and the quantity for each product code. APEC will contact you to confirm the details."
+};
+
+const root = document.documentElement;
+export const isEnglish = () => root.lang === 'en';
+
+function translate(value) {
+  if (Object.hasOwn(english, value)) return english[value];
+  const sized = value.match(/^(.+) (D\d+)$/);
+  if (sized) return translate(sized[1]) + ' ' + sized[2];
+  if (value.startsWith('/ ')) return '/ ' + translate(value.slice(2));
+  const photo = value.match(/^Phóng to ảnh (.+)$/);
+  if (photo) return 'Enlarge photo of ' + translate(photo[1]);
+  const product = value.match(/^Thêm (.+) vào báo giá$/);
+  if (product) return 'Add ' + translate(product[1]) + ' to quote';
+  return value.replace(/ – Trang chủ$/, ' – Home').replace(/^Xem bảng giá /, 'Prices for ')
+    .replace(/^[\d.]+ đ$/, price => price.replaceAll('.', ',').replace(' đ', ' ₫'));
+}
+
+export const t = value => isEnglish() ? translate(value) : value;
+
+export function startPreferences() {
+  const language = document.querySelector('[data-language]');
+  const theme = document.querySelector('[data-theme]');
+  // Keep the original server text so switching back preserves custom content and form state.
+  const bindings = [];
+  function bind(node, key) {
+    const original = node[key];
+    const value = original.trim();
+    if (!value) return;
+    const translated = original.replace(value, () => translate(value));
+    if (translated !== original) bindings.push(() => { node[key] = isEnglish() ? translated : original; });
+  }
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    if (walker.currentNode.parentElement.tagName !== 'SCRIPT') bind(walker.currentNode, 'data');
+  }
+  bind(document.querySelector('title'), 'textContent');
+  for (const node of document.querySelectorAll('[alt], [aria-label], meta[name="description"], meta[property="og:title"], meta[property="og:description"]')) {
+    for (const key of ['alt', 'aria-label', 'content']) {
+      const attr = node.getAttributeNode(key);
+      if (attr) bind(attr, 'value');
+    }
+  }
+
+  function applyLanguage() {
+    for (const update of bindings) update();
+    language.setAttribute('aria-checked', isEnglish());
+    language.title = isEnglish() ? 'Tiếng Việt (VI)' : 'English (EN)';
+    theme.title = isEnglish() ? 'Light / Dark' : 'Sáng / Tối';
+    document.querySelector('[property="og:locale"]').content = isEnglish() ? 'en_GB' : 'vi_VN';
+  }
+
+  function applyTheme() {
+    const dark = root.classList.contains('dark');
+    theme.setAttribute('aria-checked', dark);
+    document.querySelector('[name="theme-color"]').content = dark ? '#101722' : '#ffffff';
+  }
+
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* Session only. */ }
+  }
+  language.addEventListener('click', () => {
+    root.lang = isEnglish() ? 'vi' : 'en';
+    save('language', root.lang);
+    applyLanguage();
+    document.dispatchEvent(new Event('localechange'));
+  });
+  theme.addEventListener('click', () => {
+    save('theme', root.classList.toggle('dark') ? 'dark' : 'light');
+    applyTheme();
+  });
+  applyLanguage();
+  applyTheme();
+}

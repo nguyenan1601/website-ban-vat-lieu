@@ -1,10 +1,11 @@
 // Chọn cỡ ống, danh sách báo giá, lọc phụ kiện và gửi yêu cầu.
+import { isEnglish, t } from './preferences.js';
 import { dropIntoCart, rearrange } from './motion.js';
 
 const STORAGE_KEY = 'bao-gia-v1';
 
-const money = (value) => `${Math.round(value).toLocaleString('vi-VN')} đ`;
-const decimal = (value) => String(value).replace('.', ',');
+const money = (value) => t(`${Math.round(value).toLocaleString('vi-VN')} đ`);
+const decimal = (value) => isEnglish() ? String(value) : String(value).replace('.', ',');
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -32,7 +33,7 @@ export function startShop(data) {
       };
     }
     const product = products.get(item.id);
-    return product && { name: product.name, detail: `${item.qty} ${product.unit}`, total: item.qty * product.price };
+    return product && { name: t(product.name), detail: `${item.qty} ${product.unit}`, total: item.qty * product.price };
   };
 
   function load() {
@@ -58,50 +59,54 @@ export function startShop(data) {
 
   function saveCart() {
     storeCart();
+    renderCart();
+  }
+
+  function renderCart() {
     for (const badge of document.querySelectorAll('[data-count]')) {
       badge.textContent = cart.length;
       badge.hidden = !cart.length;
-      badge.setAttribute('aria-label', `${cart.length} mặt hàng`);
+      badge.setAttribute('aria-label', isEnglish() ? `${cart.length} items` : `${cart.length} mặt hàng`);
     }
     if (!cart.length) return cartBox.replaceChildren(emptyMessage);
     const rows = cart.map((item) => ({ item, ...describe(item) }));
     const sum = el('span', { ariaLive: 'polite' });
     const updateSum = () => {
-      sum.textContent = rows.every((r) => r.total) ? money(rows.reduce((acc, r) => acc + r.total, 0)) : 'Liên hệ';
+      sum.textContent = rows.every((r) => r.total) ? money(rows.reduce((acc, r) => acc + r.total, 0)) : t('Liên hệ');
     };
     const list = el(
       'ul',
       {},
       ...rows.map((row) => {
         const { item, name, detail, total } = row;
-        const remove = el('button', { type: 'button', ariaLabel: `Bỏ ${name} khỏi danh sách` }, document.getElementById('remove-icon').content.cloneNode(true));
+        const remove = el('button', { type: 'button', ariaLabel: isEnglish() ? `Remove ${name}` : `Bỏ ${name} khỏi danh sách` }, document.getElementById('remove-icon').content.cloneNode(true));
         remove.addEventListener('click', () => {
           cart = cart.filter((i) => i !== item);
           saveCart();
         });
-        const amount = el('output', { textContent: total ? money(total) : 'Liên hệ' });
+        const amount = el('output', { textContent: total ? money(total) : t('Liên hệ') });
         const info = el('span', { textContent: detail });
         if (item.type === 'product') {
           const product = products.get(item.id);
           const qty = el('input', {
             type: 'number', min: 1, max: 1000000, required: true, inputMode: 'numeric',
-            value: item.qty, ariaLabel: `Số lượng ${name}`,
+            value: item.qty, ariaLabel: isEnglish() ? `Quantity for ${name}` : `Số lượng ${name}`,
           });
           qty.addEventListener('input', () => {
             if (!qty.validity.valid) return;
             item.qty = qty.valueAsNumber;
             row.total = item.qty * product.price;
-            amount.textContent = row.total ? money(row.total) : 'Liên hệ';
+            amount.textContent = row.total ? money(row.total) : t('Liên hệ');
             updateSum();
             storeCart();
           });
-          info.replaceChildren(qty, ' ' + product.unit);
+          info.replaceChildren(qty, ' ' + t(product.unit));
         }
         return el('li', {}, el('div', {}, el('b', { textContent: name }), info), amount, remove);
       }),
     );
     updateSum();
-    cartBox.replaceChildren(list, el('p', { className: 'cart-total' }, el('span', { textContent: 'Tạm tính' }), sum));
+    cartBox.replaceChildren(list, el('p', { className: 'cart-total' }, el('span', { textContent: t('Tạm tính') }), sum));
   }
 
   function addToCart(item) {
@@ -112,12 +117,12 @@ export function startShop(data) {
   }
 
   function confirmOn(button, text) {
-    button.dataset.label ??= button.textContent;
-    button.textContent = text;
+    const label = button.hasAttribute('data-add') ? 'Thêm' : 'Thêm vào báo giá';
+    button.firstChild.data = text;
     button.classList.add('added');
     clearTimeout(button.timer);
     button.timer = setTimeout(() => {
-      button.textContent = button.dataset.label;
+      button.firstChild.data = t(label);
       button.classList.remove('added');
     }, 1600);
   }
@@ -133,18 +138,19 @@ export function startShop(data) {
     };
     const refresh = () => {
       const size = pick();
-      find('price').textContent = size.price ? money(size.price) : 'Giá liên hệ';
-      find('spec').textContent = `Ø${size.d}, dày ${decimal(size.wall)} mm, PN${decimal(size.pn)}`;
+      find('price').textContent = size.price ? money(size.price) : t('Giá liên hệ');
+      find('spec').textContent = `Ø${size.d}, ${isEnglish() ? 'wall' : 'dày'} ${decimal(size.wall)} mm, PN${decimal(size.pn)}`;
       const wanted = Number(meters.value);
-      if (!(wanted >= 1)) return find('estimate').replaceChildren('Nhập số mét để xem tạm tính.');
+      if (!(wanted >= 1)) return find('estimate').replaceChildren(t('Nhập số mét để xem tạm tính.'));
       const units = Math.ceil(wanted / line.unitLength);
       find('estimate').replaceChildren(
-        `${units} ${line.unitName} ${decimal(line.unitLength)} m, khoảng `,
+        `${units} ${line.unitName} ${decimal(line.unitLength)} m, ${isEnglish() ? 'approx.' : 'khoảng'} `,
         el('strong', { textContent: money(units * line.unitLength * size.price) }),
       );
     };
     selected[line.id] = pick();
     refresh();
+    document.addEventListener('localechange', refresh);
     form.addEventListener('input', () => {
       refresh();
       const size = pick();
@@ -155,7 +161,7 @@ export function startShop(data) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       addToCart({ type: 'line', id: line.id, d: pick().d, qty: Math.ceil(Number(meters.value)) });
-      confirmOn(form.querySelector('[type=submit]'), 'Đã thêm');
+      confirmOn(form.querySelector('[type=submit]'), t('Đã thêm'));
       dropIntoCart(form.querySelector('[type=submit]'));
     });
   }
@@ -165,7 +171,7 @@ export function startShop(data) {
     button.addEventListener('click', () => {
       addToCart({ type: 'product', id: button.dataset.add, qty: 1 });
       const { qty } = cart.find((i) => i.type === 'product' && i.id === button.dataset.add);
-      confirmOn(button, `Có ${qty}`);
+      confirmOn(button, isEnglish() ? `+${qty}` : `Có ${qty}`);
       dropIntoCart(button);
     });
   }
@@ -220,7 +226,8 @@ export function startShop(data) {
   const form = document.querySelector('[data-quote-form]');
   const message = form.querySelector('[data-form-message]');
   const say = (text, tone) => {
-    message.textContent = text;
+    message.dataset.original = text;
+    message.textContent = t(text);
     message.className = `form-message ${tone}`;
   };
   const fail = (field, text) => {
@@ -263,6 +270,14 @@ export function startShop(data) {
     }
   });
 
+  document.addEventListener('localechange', () => {
+    renderCart();
+    message.textContent = t(message.dataset.original ?? '');
+    for (const button of document.querySelectorAll('button.added')) {
+      clearTimeout(button.timer);
+      button.classList.remove('added');
+    }
+  });
   saveCart();
   return {
     selectedSizes: () => ({ ...selected }),

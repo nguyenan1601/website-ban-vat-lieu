@@ -62,6 +62,30 @@ function header({ site, lines, steps, faq, shop, products }) {
         ${steps.visible && steps.items.length > 0 && html`<a href="#thi-cong">Thi công</a>`}
         ${faq.visible && faq.items.length > 0 && html`<a href="#hoi-dap">Hỏi đáp</a>`}
       </nav>
+      <div class="preferences">
+        <button type="button" data-language role="switch" aria-label="Tiếng Anh" aria-checked="false">
+          <svg aria-hidden="true" viewBox="0 0 30 20">
+            <rect width="30" height="20" fill="#da251d"/>
+            <path fill="#ff0" d="M15 3.5 19 15.8 8.5 8.2h13L11 15.8Z"/>
+          </svg>
+          <svg aria-hidden="true" viewBox="0 0 30 20">
+            <rect width="30" height="20" fill="#012169"/>
+            <path stroke="white" stroke-width="5" d="m0 0 30 20M30 0 0 20"/>
+            <path stroke="#c8102e" stroke-width="2" d="m0 0 30 20M30 0 0 20"/>
+            <path stroke="white" stroke-width="7" d="M15 0v20M0 10h30"/>
+            <path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>
+          </svg>
+        </button>
+        <button type="button" data-theme role="switch" aria-label="Chế độ tối" aria-checked="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+          </svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          </svg>
+        </button>
+      </div>
       ${contactMenu(site)}
       <a class="button button-ink" href="#bao-gia">${ICONS.list}Báo giá<span class="count" data-count hidden></span></a>
     </div>
@@ -341,6 +365,7 @@ export function renderPage(content) {
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/css/site.css" />
   <link rel="stylesheet" href="/css/motion.css" />
+  <link rel="stylesheet" href="/css/preferences.css" />
   <script src="/js/intro.js"></script>
 </head>
 <body>
