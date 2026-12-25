@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 520" fill="none" stroke="#9eeaff">
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 0V7" opacity=".65"/>
+    </pattern>
+    <g id="socket">
+      <path d="M-38 0h76l5 9v94h-86V9Z" stroke-width="2"/>
+      <path d="M-43 10h86m-86 6h86m-86 75h86m-86 7h86M-36 103v145m72-145v145"/>
+      <path d="M-43 16h86v75h-86Z" fill="url(#hatch)"/>
+    </g>
+  </defs>
+  <g transform="rotate(-24 190 270)">
+    <path d="M-120 112H88a182 182 0 0 1 182 182v340" stroke-dasharray="20 6 3 6"/>
+    <path d="M88 74a220 220 0 0 1 220 220m-76 0A144 144 0 0 0 88 150" stroke-width="2"/>
+    <use href="#socket" transform="translate(270 294)"/>
+    <use href="#socket" transform="translate(88 112) rotate(90)"/>
+    <path d="M88 42v277m-25-25h280M88 294 273 109" stroke-dasharray="5 5"/>
+    <circle cx="88" cy="294" r="8"/>
+    <path d="M88 226a68 68 0 0 1 68 68M232 420v42m76-42v42m-103-14h130"/>
+    <path d="m232 448 12-4v8Zm76 0-12-4v8Z" fill="#9eeaff"/>
+    <path d="M88 40a254 254 0 0 1 254 254" stroke-dasharray="2 7"/>
+  </g>
+</svg>

@@ -16,7 +16,6 @@ export function measure() {
   const stages = [...document.querySelectorAll('[data-stage]')].map((el) => ({
     type: el.dataset.stage,
     line: el.dataset.stageLine,
-    sectionTop: rect(el.closest('section')).top,
     ...rect(el),
   }));
   const steps = [...document.querySelectorAll('[data-step]')].map((el) => rect(el));
@@ -25,7 +24,7 @@ export function measure() {
   return {
     W,
     mobile,
-    scale: mobile ? Math.min(0.8, Math.max(0.62, W / 560)) : Math.min(1.12, Math.max(0.68, W / 1440)),
+    scale: mobile ? Math.min(0.72, W / 1050) : Math.min(1.12, Math.max(0.68, W / 1440)),
     stages,
     steps,
     poolTop: pool ? rect(pool).top : 0,
@@ -48,41 +47,22 @@ export function buildRoute(layout) {
   const tap = stages.find((s) => s.type === 'tap');
   const main = 'main';
 
-  let x = hero.x;
-  if (mobile) {
-    x = hero.x + hero.width * 0.12;
-    add(W + OFF, hero.top + 62, main, { kind: 'end' });
-    add(x, hero.top + 62, main, { stage: hero });
-  } else {
-    add(x, hero.top - OFF, main, { kind: 'end', stage: hero });
-  }
+  const edge = lines[0]?.x ?? W * 0.12;
+  let x = mobile && !lines.length && !rail ? W - edge : hero.x;
+  add(x, hero.top - OFF, main, { kind: 'end', stage: hero });
 
   // Rẽ ngang ngay ranh giới hai vùng; đổi loại ống ở giữa đoạn ngang.
   let spec = main;
-  let side = -1;
   const turn = (y, nextX, nextSpec) => {
     add(x, y, spec);
-    if (nextSpec !== spec) add((Math.max(0, Math.min(W, x)) + Math.max(0, Math.min(W, nextX))) / 2, y, nextSpec, { kind: 'reducer' });
+    if (nextSpec !== spec || nextSpec === main) add((x + nextX) / 2, y, nextSpec, { kind: 'reducer' });
     x = nextX;
     spec = nextSpec;
   };
 
-  if (mobile) {
-    turn(hero.bottom - 64, -OFF, main);
-    add(x, hero.bottom - 64, main);
-    for (const s of lines) {
-      const y = (s.top + s.bottom) / 2 + 14;
-      add(x, y, s.line, { stage: s });
-      spec = s.line;
-      x = side < 0 ? W + OFF : -OFF;
-      side = -side;
-      add(x, y, spec);
-    }
-  } else {
-    for (const s of lines) {
-      turn(s.top, s.x, s.line);
-      add(s.x, s.top, s.line, { stage: s });
-    }
+  for (const s of lines) {
+    turn(s.top, s.x, s.line);
+    add(s.x, s.top, s.line, { stage: s });
   }
 
   const leave = (y, toX) => {
@@ -93,17 +73,24 @@ export function buildRoute(layout) {
     }
   };
   const last = lines.at(-1) ?? hero;
+  // Trên điện thoại, đi dọc lề tới phần giao hàng rồi sang phải tới vòi.
+  if (mobile) {
+    const nextX = rail ? edge : W - edge;
+    if (Math.abs(x - nextX) < 1) {
+      add(x, last.bottom, main, { kind: 'reducer' });
+    } else {
+      turn(last.bottom, nextX, main);
+      add(x, last.bottom, main);
+    }
+  }
   if (rail) {
     if (!mobile) leave(last.bottom, -OFF);
-    else if (x > 0) leave(rail.sectionTop, -OFF); // băng qua khoảng trống giữa hai mục, tránh kệ hàng
-    spec = main;
     const y = mobile ? (rail.top + rail.bottom) / 2 - 10 : rail.top + (rail.bottom - rail.top) * 0.36;
     add(x, y, main, { stage: rail });
-    x = W + OFF;
+    x = mobile ? W - edge : W + OFF;
     add(x, y, main);
-  } else {
+  } else if (!mobile) {
     leave(last.bottom, W + OFF);
-    spec = main;
   }
   if (tap) {
     const y = mobile ? tap.top + 96 : tap.top + Math.min(330, (tap.bottom - tap.top) * 0.36);

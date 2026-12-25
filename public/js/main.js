@@ -5,6 +5,47 @@ const root = document.documentElement;
 const data = JSON.parse(document.getElementById('site-data').textContent);
 const shop = startShop(data);
 
+const showcase = document.querySelector('.showcase');
+if (showcase) {
+  const photos = [...showcase.querySelectorAll('img')];
+  const canvas = showcase.querySelector('canvas');
+  const toggle = showcase.querySelector('[data-photo]');
+  const hint = showcase.querySelector('.viewer-tools span');
+  let slide = 0;
+  let showModel;
+  function update() {
+    photos.forEach((photo, index) => { photo.hidden = index !== slide || !canvas.hidden; });
+    showcase.querySelector('strong').textContent = photos[slide].alt;
+    showcase.querySelector('small').textContent = `0${slide + 1} / 0${photos.length}`;
+    toggle.textContent = canvas.hidden ? 'Xem 3D' : 'Xem ảnh thật';
+    hint.textContent = canvas.hidden ? 'Ảnh sản phẩm' : '3D minh họa · Kéo để xoay';
+    if (!canvas.hidden) showModel(slide);
+  }
+  for (const button of showcase.querySelectorAll('[data-slide]')) {
+    button.addEventListener('click', () => {
+      slide = (slide + Number(button.dataset.slide) + photos.length) % photos.length;
+      update();
+    });
+  }
+  toggle.addEventListener('click', () => {
+    canvas.hidden = !canvas.hidden;
+    update();
+  });
+  function usePhotos() {
+    canvas.hidden = true;
+    showcase.querySelector('.viewer-tools').hidden = true;
+    update();
+  }
+  canvas.addEventListener('webglcontextlost', usePhotos);
+  import('./showcase.js').then(({ createViewer }) => {
+    showModel = createViewer(canvas);
+    if (!showModel) return;
+    showcase.querySelector('.viewer-tools').hidden = false;
+    canvas.hidden = false;
+    update();
+  }).catch(usePhotos);
+}
+
 function hasWebGL() {
   try {
     return Boolean(document.createElement('canvas').getContext('webgl2'));
@@ -51,7 +92,7 @@ async function startPipes() {
 // Phần 3D tải lâu thì các hiệu ứng còn lại không chờ nó.
 const fallback = setTimeout(endIntro, Math.max(0, COVER_OPENS - performance.now()));
 if (!root.classList.contains('intro')) endIntro();
-if (hasWebGL()) {
+if (data.lines.length && hasWebGL()) {
   startPipes().catch((error) => {
     console.error(error);
     root.classList.remove('boarding', 'flying');

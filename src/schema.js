@@ -149,7 +149,7 @@ export function normalizeContent(input) {
       visible: steps.visible !== false,
       title: text(steps.title, 120),
       items: list(steps.items, 6)
-        .map((s) => ({ title: text(s?.title, 60), text: text(s?.text, 240) }))
+        .map((s) => ({ title: text(s?.title, 60), text: text(s?.text, 240), image: imagePath(s?.image) }))
         .filter((s) => s.title),
     },
     faq: {

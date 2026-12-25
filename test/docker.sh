@@ -47,9 +47,9 @@ step 'website chạy bằng tài khoản thường'
 [ "$(docker compose exec -T web id -un)" = node ]
 
 step 'trang chủ và file tĩnh qua cổng 80'
-has 'Ống PVC-U' http://localhost/
+has 'APEC Technology' http://localhost/
 has 'Quản trị website' http://localhost/admin/
-curl -fsS -o /dev/null http://localhost/img/products/van-bi-pvc.webp
+curl -fsS -o /dev/null http://localhost/img/apec/cut.webp
 
 step 'đăng nhập bằng HTTP khi chưa có tên miền'
 login http://localhost > "$dir/http"

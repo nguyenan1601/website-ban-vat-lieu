@@ -101,7 +101,8 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
   function radiusOf(key, points_) {
     const spec = specs.get(key);
     if (spec.size) return spec.radius;
-    return pipeRadius(points_?.small ? RAIL_SIZE : HERO_SIZE, layout.scale);
+    const scale = layout.mobile && !points_?.small ? Math.min(0.8, layout.W / 820) : layout.scale;
+    return pipeRadius(points_?.small ? RAIL_SIZE : HERO_SIZE, scale);
   }
 
   // ---------- Dựng từng đoạn ống ----------
@@ -113,7 +114,7 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
       const b = points[i + 1];
       const length = Math.hypot(b.x - a.x, b.y - a.y);
       // Sau các dòng ống, đường ống chính nhỏ lại để dẫn qua phần giao hàng và ra vòi.
-      const small = a.spec === 'main' && i > 0 && points.slice(0, i).some((p) => p.spec !== 'main');
+      const small = a.spec === 'main' && points.slice(0, i + 1).some((p) => p.kind === 'reducer');
       legs.push({ a, b, length, start: travelled, spec: a.spec, stage: a.stage, small, dir: { x: (b.x - a.x) / length, y: (b.y - a.y) / length } });
       travelled += length;
     }
@@ -184,13 +185,11 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
     const type = stage?.type;
     const reach = elbowReach(spec.fitting, R) + R * 1.15;
     if (type === 'line') {
-      if (!layout.mobile) return uprightFeatures(R, spec, reach, L - reach * 2);
-      const at = (t) => 320 + layout.W * t;
-      return { windows: [[at(0.27), at(0.73)]], couplings: [at(0.09)], clamps: [at(0.86)] };
+      return uprightFeatures(R, spec, reach, L - reach * 2);
     }
     if (type === 'rail') {
       const xs = layout.mobile
-        ? layout.steps.map((_, i) => ((i + 0.5) / layout.steps.length) * layout.W)
+        ? layout.steps.map((_, i) => leg.a.x + ((i + 1) / (layout.steps.length + 1)) * L)
         : layout.steps.map((s) => s.x - s.width / 2 + R * 1.3);
       const at = (x) => x - leg.a.x;
       const gap = xs.length > 1 ? xs[1] - xs[0] : 300;
@@ -199,6 +198,7 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
         windows: layout.mobile ? [] : xs.map((x) => [at(x) + gap * 0.32, at(x) + gap * 0.74]),
       };
     }
+    if (layout.mobile && leg.small && isVertical(leg) && L > 900) return { couplings: [L / 2] };
     return {};
   }
 
@@ -278,12 +278,12 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
     valveFlow = leg.start + at;
     const top = at - valve.halfLength + R * 0.3;
     const bottom = at + valve.halfLength - R * 0.3;
-    const visibleFrom = layout.mobile ? from : leg.length - (stage.bottom - stage.top);
+    const visibleFrom = stage.top - leg.a.y;
     const room = to - bottom;
     const above = top - visibleFrom;
 
     const upper = group();
-    const w0 = visibleFrom + above * (layout.mobile ? 0.45 : 0.3);
+    const w0 = visibleFrom + above * 0.3;
     const w1 = visibleFrom + above * 0.82;
     if (w1 - w0 > 40) {
       upper.add(...[pipe(leg, from, w0, R, spec, tile), windowPiece(leg, w0, w1, R, spec, true), pipe(leg, w1, top, R, spec, tile)].filter(Boolean));
@@ -379,14 +379,15 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
   }
 
   function buildJoints(key) {
-    // Côn thu thuộc về loại ống đứng sau nó.
+    // Gắn côn cuối vào dòng ống để đổi cỡ mà không dựng lại cả van và vòi.
     points.forEach((p, i) => {
-      if (p.kind !== 'reducer' || p.spec !== key) return;
+      if (p.kind !== 'reducer') return;
       const before = legs[i - 1];
       const after = legs[i];
+      if ((p.spec === 'main' ? before.spec : p.spec) !== key) return;
       const a = radiusOf(before.spec, before);
       const b = radiusOf(after.spec, after);
-      const object = reducer(a, b, specs.get(key).mat);
+      const object = reducer(a, b, specs.get(p.spec).mat);
       object.quaternion.setFromUnitVectors(UP, new T.Vector3(after.dir.x, -after.dir.y, 0));
       object.position.copy(world(p.x, p.y));
       specs.get(key).group.add(object);
@@ -485,7 +486,7 @@ export function startPipeline({ canvas, data, sizes, intro, onIntro }) {
       rebuildLine(key);
       // Côn thu ở đầu dòng kế tiếp cũng nối vào ống này.
       const nextKey = points.find((p, i) => p.kind === 'reducer' && legs[i - 1]?.spec === key)?.spec;
-      if (nextKey) rebuildLine(nextKey);
+      if (nextKey && nextKey !== 'main') rebuildLine(nextKey);
       dirty = true;
     }
   }

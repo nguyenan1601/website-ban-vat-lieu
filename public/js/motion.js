@@ -192,7 +192,9 @@ export function rearrange(items, change) {
 export function startMotion({ alreadyVisible }) {
   if (!lively()) return;
   revealOnScroll(alreadyVisible);
-  waterEdges();
-  floodNavigation();
+  if (document.querySelector(".pipes")) {
+    waterEdges();
+    floodNavigation();
+  }
   tiltPhotos();
 }

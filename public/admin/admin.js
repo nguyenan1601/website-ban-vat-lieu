@@ -101,8 +101,8 @@ function moveButtons(list, index) {
     renderMain();
   };
   return [
-    h('button', { type: 'button', className: 'icon', ariaLabel: 'Đưa lên trên', title: 'Đưa lên trên', disabled: index === 0, onclick: move(-1) }, '↑'),
-    h('button', { type: 'button', className: 'icon', ariaLabel: 'Đưa xuống dưới', title: 'Đưa xuống dưới', disabled: index === list.length - 1, onclick: move(1) }, '↓'),
+    h('button', { type: 'button', className: 'icon', ariaLabel: 'Đưa lên trên', title: 'Đưa lên trên', disabled: index === 0, onclick: move(-1) }, glyph('up')),
+    h('button', { type: 'button', className: 'icon', ariaLabel: 'Đưa xuống dưới', title: 'Đưa xuống dưới', disabled: index === list.length - 1, onclick: move(1) }, glyph('down')),
   ];
 }
 
@@ -111,12 +111,12 @@ function entry({ key, media, title, subtitle, list, index, body }) {
   const item = list[index];
   return h(
     'div',
-    { className: 'entry' },
+    { className: open ? 'entry open' : 'entry' },
     h(
       'div',
       { className: 'head' },
       media,
-      h('button', { type: 'button', className: 'title', ariaExpanded: String(open), onclick: () => { state.open = open ? null : key; renderMain(); } }, h('b', {}, title), h('span', {}, subtitle)),
+      h('button', { type: 'button', className: 'title', ariaExpanded: String(open), onclick: () => { state.open = open ? null : key; renderMain(); } }, h('span', { className: 'title-copy' }, h('b', {}, title), h('span', {}, subtitle)), glyph('chevron')),
       item.visible === false && h('span', { className: 'tag' }, 'Đang ẩn'),
       ...moveButtons(list, index),
     ),
@@ -162,7 +162,7 @@ function imageField(product) {
       input.value = '';
     },
   });
-  return h('div', { className: 'row' }, preview, h('div', {}, h('button', { type: 'button', className: 'button small', onclick: () => input.click() }, 'Đổi ảnh'), input, h('p', { className: 'hint' }, 'Ảnh vuông là đẹp nhất. Ảnh lớn được tự thu nhỏ.'), message));
+  return h('div', { className: 'row' }, preview, h('div', {}, h('button', { type: 'button', className: 'button small', onclick: () => input.click() }, 'Đổi ảnh'), input, h('p', { className: 'hint' }, 'Ảnh lớn được tự thu nhỏ.'), message));
 }
 
 // ---------- Các trang ----------
@@ -190,12 +190,12 @@ function quotesPage() {
     );
     return h(
       'article',
-      { className: 'panel quote' },
-      h('div', { className: 'row end' }, h('div', { className: 'row' }, h('h2', {}, q.name), q.status === 'new' && h('span', { className: 'tag new' }, 'Mới')), h('span', { className: 'hint' }, new Date(q.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }))),
+      { className: 'panel quote', 'data-status': q.status },
+      h('div', { className: 'row end' }, h('div', { className: 'row' }, h('h2', {}, q.name), h('span', { className: `tag status-${q.status}` }, STATUS[q.status] ?? q.status)), h('span', { className: 'hint' }, new Date(q.createdAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }))),
       h('p', {}, h('a', { href: `tel:${q.phone.replace(/[^\d+]/g, '')}` }, q.phone), q.address ? `, ${q.address}` : ''),
       q.note && h('p', {}, `Ghi chú: ${q.note}`),
       q.items.length > 0 &&
-        h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Mặt hàng', 'Số lượng', 'Tạm tính'].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, q.items.map((i) => h('tr', {}, h('td', {}, i.label), h('td', {}, i.quantity), h('td', {}, money(i.total)))), h('tr', {}, h('th', { scope: 'row', colSpan: 2 }, 'Tổng tạm tính'), h('th', {}, money(q.total)))))),
+        h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Mặt hàng', 'Số lượng', 'Tạm tính'].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, q.items.map((i) => h('tr', {}, h('td', {}, i.label), h('td', {}, i.quantity), h('td', {}, i.total ? money(i.total) : 'Liên hệ'))), h('tr', {}, h('th', { scope: 'row', colSpan: 2 }, 'Tổng tạm tính'), h('th', {}, q.items.every((i) => i.total) ? money(q.total) : 'Liên hệ'))))),
       h('div', { className: 'row end', style: 'margin-top:16px' }, h('label', { className: 'row' }, 'Trạng thái', select), removeButton('Xóa yêu cầu', async () => {
         try {
           await api(`/quotes/${q.id}`, { method: 'DELETE' });
@@ -209,7 +209,9 @@ function quotesPage() {
   });
   return [
     h('header', {}, h('h1', {}, 'Yêu cầu báo giá'), h('p', { className: 'hint' }, 'Khách gửi từ trang web sẽ hiện ở đây, mới nhất ở trên.')),
-    ...(list.length ? list : [h('div', { className: 'panel' }, h('p', {}, 'Chưa có yêu cầu nào. Gửi thử một yêu cầu trên trang web để xem nó hiện ra thế nào.'))]),
+    ...(list.length ? list : [h('div', { className: 'panel empty' },
+      glyph('quotes'), h('h2', {}, 'Chưa có yêu cầu báo giá'),
+      h('p', { className: 'hint' }, 'Bạn có thể gửi thử một yêu cầu từ trang web.'))]),
   ];
 }
 
@@ -269,7 +271,7 @@ function sizesTable(line) {
       h('thead', {}, h('tr', {}, columns.map(([, text]) => h('th', { scope: 'col' }, text)), h('th', {}))),
       h('tbody', {}, line.sizes.map((size, i) => h('tr', {},
         columns.map(([key, text]) => h('td', {}, h('input', { type: 'number', min: 0, step: 'any', value: size[key], ariaLabel: `${text}, dòng ${i + 1}`, oninput: (e) => { size[key] = e.target.value === '' ? '' : Number(e.target.value); touch(); } }))),
-        h('td', {}, h('button', { type: 'button', className: 'icon', ariaLabel: `Xóa cỡ ${size.d}`, title: 'Xóa cỡ này', disabled: line.sizes.length === 1, onclick: () => { line.sizes.splice(i, 1); touch(); renderMain(); } }, '×'))))))),
+        h('td', {}, h('button', { type: 'button', className: 'icon', ariaLabel: `Xóa cỡ ${size.d}`, title: 'Xóa cỡ này', disabled: line.sizes.length === 1, onclick: () => { line.sizes.splice(i, 1); touch(); renderMain(); } }, glyph('close')))))))),
     h('button', { type: 'button', className: 'button small', style: 'margin-top:12px', onclick: () => {
       const last = line.sizes.at(-1);
       line.sizes.push({ d: '', wall: last.wall, pn: last.pn, price: '' });
@@ -317,18 +319,18 @@ function productsPage() {
 function listEditor(items, { fields, blank, addLabel, max }) {
   return h('div', {},
     items.map((item, i) => h('div', { className: 'row', style: 'align-items:start;margin-bottom:18px' },
-      h('div', { style: 'flex:1;min-width:220px' }, grid(...fields.map(([label, key, options]) => field(label, item, key, { span: 6, ...options })))),
-      h('div', { style: 'padding-top:28px' }, ...moveButtons(items, i), h('button', { type: 'button', className: 'icon', ariaLabel: 'Xóa mục này', title: 'Xóa', onclick: () => { items.splice(i, 1); touch(); renderMain(); } }, '×')))),
+      h('div', { style: 'flex:1;min-width:220px' }, 'image' in blank && imageField(item), grid(...fields.map(([label, key, options]) => field(label, item, key, { span: 6, ...options })))),
+      h('div', { style: 'padding-top:28px' }, ...moveButtons(items, i), h('button', { type: 'button', className: 'icon', ariaLabel: 'Xóa mục này', title: 'Xóa', onclick: () => { items.splice(i, 1); touch(); renderMain(); } }, glyph('close'))))),
     items.length < max && h('button', { type: 'button', className: 'button small new', onclick: () => { items.push({ ...blank }); touch(); renderMain(); } }, addLabel));
 }
 
 function contentPage() {
   const { hero, steps, faq, contact } = state.draft;
   return [
-    h('header', {}, h('h1', {}, 'Nội dung trang'), h('p', { className: 'hint' }, 'Chữ ở đầu trang, phần giao hàng, hỏi đáp và phần nhận báo giá.')),
+    h('header', {}, h('h1', {}, 'Nội dung trang'), h('p', { className: 'hint' }, 'Chữ ở đầu trang, phần thi công, hỏi đáp và phần nhận báo giá.')),
     panel('Đầu trang', grid(field('Tiêu đề lớn', hero, 'title', { span: 6, max: 120 }), field('Đoạn giới thiệu', hero, 'text', { span: 6, rows: 3, max: 400 }), field('Chữ trên nút chính', hero, 'cta', { max: 40 }))),
-    panel('Các bước mua hàng', grid(field('Tiêu đề', steps, 'title', { span: 6, max: 120 })), toggle('Hiện trên trang', steps, 'visible'),
-      listEditor(steps.items, { max: 6, addLabel: 'Thêm bước', blank: { title: '', text: '' }, fields: [['Tên bước', 'title', { max: 60 }], ['Mô tả', 'text', { rows: 2, max: 240 }]] })),
+    panel('Thi công thực tế', grid(field('Tiêu đề', steps, 'title', { span: 6, max: 120 })), toggle('Hiện trên trang', steps, 'visible'),
+      listEditor(steps.items, { max: 6, addLabel: 'Thêm ảnh thi công', blank: { title: '', text: '', image: '' }, fields: [['Tiêu đề ảnh', 'title', { max: 60 }], ['Mô tả', 'text', { rows: 2, max: 240 }]] })),
     panel('Hỏi đáp', grid(field('Tiêu đề', faq, 'title', { span: 6, max: 120 })), toggle('Hiện trên trang', faq, 'visible'),
       listEditor(faq.items, { max: 30, addLabel: 'Thêm câu hỏi', blank: { q: '', a: '' }, fields: [['Câu hỏi', 'q', { max: 200 }], ['Trả lời', 'a', { rows: 3, max: 1000 }]] })),
     panel('Nhận báo giá', grid(field('Tiêu đề', contact, 'title', { span: 6, max: 120 }), field('Dòng giới thiệu', contact, 'text', { span: 6, rows: 2, max: 300 }))),
@@ -344,7 +346,7 @@ function sitePage() {
       field('Số điện thoại', site, 'phone', { type: 'tel', max: 30 }), field('Số Zalo', site, 'zalo', { type: 'tel', max: 30 }),
       field('Email', site, 'email', { type: 'email', max: 120 }), field('Giờ mở cửa', site, 'hours', { max: 120 }),
       field('Địa chỉ', site, 'address', { span: 6, max: 200 }),
-      field('Ghi chú cuối trang', site, 'notice', { span: 6, max: 240, hint: 'Đang dùng để báo đây là dữ liệu mẫu. Xóa đi khi đã nhập thông tin thật.' }))),
+      field('Ghi chú cuối trang', site, 'notice', { span: 6, max: 240 }))),
     panel('Hiển thị trên Google', grid(field('Tiêu đề trang', site, 'seoTitle', { span: 6, max: 120 }), field('Mô tả', site, 'seoDescription', { span: 6, rows: 3, max: 320 }))),
   ];
 }
@@ -386,20 +388,59 @@ const NAV_GROUPS = [
 let mainBox;
 let saveBox;
 
+const paths = {
+  quotes: 'M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5',
+  lines: 'M3 4h8a9 9 0 0 1 9 9v8h-7v-8a2 2 0 0 0-2-2H3z M6 4v7m7 7h7',
+  products: 'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+  content: 'M5 2h10l4 4v16H5z M14 2v5h5M9 12h6m-6 4h5',
+  site: 'M3 10l2-7h14l2 7a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M5 13v8h14v-8m-9 8v-5h4v5',
+  account: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0',
+  external: 'M14 3h7v7m0-7L11 13M10 5H4v15h15v-6',
+  logout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  moon: 'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
+  up: 'M12 19V5m-6 6 6-6 6 6',
+  down: 'M12 5v14m-6-6 6 6 6-6',
+  close: 'M6 6l12 12M18 6 6 18',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  chevron: 'M6 9l6 6 6-6',
+};
+
+function glyph(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'glyph');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', paths[name]);
+  svg.append(path);
+  return svg;
+}
+
 function themeButton() {
-  const label = () => (root.dataset.theme === 'dark' ? 'Tối' : 'Sáng');
   const button = h('button', {
     type: 'button',
-    className: 'button small theme-toggle',
-    title: 'Đổi giao diện sáng/tối',
-    ariaLabel: 'Đổi giao diện sáng/tối',
-    onclick: () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
-      try { localStorage.setItem(THEME_KEY, next); } catch {}
-      button.textContent = label();
-    },
-  }, label());
+    className: 'button theme-toggle',
+  });
+  function update() {
+    const dark = root.dataset.theme === 'dark';
+    button.title = dark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
+    button.setAttribute('aria-label', button.title);
+    button.replaceChildren(glyph(dark ? 'sun' : 'moon'));
+  }
+  function toggle() {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, root.dataset.theme); } catch {}
+    update();
+  }
+  button.onclick = () => {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return toggle();
+    const rect = button.getBoundingClientRect();
+    root.style.setProperty('--origin', `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`);
+    document.startViewTransition(toggle);
+  };
+  update();
   return button;
 }
 
@@ -413,7 +454,7 @@ function render() {
       type: 'button',
       'aria-current': id === state.page && 'page',
       onclick: () => { state.page = id; state.open = null; state.menuOpen = false; state.message = ['', '']; render(); scrollTo(0, 0); },
-    }, label, id === 'quotes' && fresh > 0 && h('span', { className: 'badge' }, fresh));
+    }, glyph(id), label, id === 'quotes' && fresh > 0 && h('span', { className: 'badge' }, fresh));
   };
   app.replaceChildren(
     h('div', { className: 'shell' },
@@ -422,12 +463,12 @@ function render() {
           h('img', { src: '/img/icon.svg', alt: '', width: 36, height: 36 }),
           h('div', {}, h('strong', {}, state.saved.site.name || 'Quản trị'), h('span', {}, 'Bảng quản trị'))),
         ...NAV_GROUPS.flatMap(([group, ids]) => [h('p', { className: 'side-group' }, group), ...ids.map(navButton)]),
-        h('a', { className: 'push', href: '/', target: '_blank', rel: 'noopener' }, 'Mở trang web'),
-        h('button', { type: 'button', className: 'danger', onclick: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); state.draft = null; state.saved = null; showLogin(); } }, 'Đăng xuất')),
+        h('a', { className: 'push', href: '/', target: '_blank', rel: 'noopener' }, glyph('external'), 'Mở trang web'),
+        h('button', { type: 'button', className: 'danger', onclick: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); state.draft = null; state.saved = null; showLogin(); } }, glyph('logout'), 'Đăng xuất')),
       state.menuOpen && h('button', { type: 'button', className: 'scrim', ariaLabel: 'Đóng menu', onclick: () => { state.menuOpen = false; render(); } }),
       h('div', { className: 'content' },
         h('div', { className: 'topbar' },
-          h('button', { type: 'button', className: 'icon menu-toggle', ariaLabel: 'Mở menu', onclick: () => { state.menuOpen = !state.menuOpen; render(); } }, '☰'),
+          h('button', { type: 'button', className: 'icon menu-toggle', ariaLabel: 'Mở menu', onclick: () => { state.menuOpen = !state.menuOpen; render(); } }, glyph('menu')),
           h('p', { className: 'crumb' }, 'Quản trị', h('span', {}, ' / '), PAGES[state.page][0]),
           h('div', { className: 'topbar-actions' }, themeButton())),
         mainBox, saveBox)),
@@ -495,13 +536,14 @@ function showLogin(notice = '', keepDraft = false) {
       button.disabled = false;
     }
   } },
+    h('div', { className: 'login-brand' }, h('img', { src: '/img/icon.svg', alt: '', width: 38, height: 38 }), h('span', {}, 'APEC Technology')),
     h('h1', {}, 'Quản trị website'),
     h('p', { className: 'hint' }, 'Đăng nhập để quản trị nội dung website.'),
     h('label', { className: 'f' }, 'Tên đăng nhập', h('input', { name: 'username', autocomplete: 'username', required: true, autocapitalize: 'none' })),
     h('label', { className: 'f' }, 'Mật khẩu', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
     message,
     h('button', { className: 'button main', type: 'submit' }, 'Đăng nhập'));
-  app.replaceChildren(h('div', { className: 'login' }, form));
+  app.replaceChildren(h('div', { className: 'login' }, themeButton(), form));
   form.elements.username.focus();
 }
 

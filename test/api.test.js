@@ -31,25 +31,31 @@ async function login(password = PASSWORD) {
   return { response, cookie: response.headers.get('set-cookie')?.split(';')[0] };
 }
 
-const quote = { name: 'An', phone: '0900 000 001', items: [{ type: 'line', id: 'pvc-u', d: 60, qty: 10, price: 1 }] };
+const testLine = {
+  id: 'pvc-u', name: 'Ống PVC-U', unitLength: 4, pipeColor: '#a9b4bb', background: '#e4eaec',
+  sizes: [{ d: 21, wall: 1.6, pn: 15, price: 8900 }, { d: 60, wall: 2.8, pn: 9, price: 43800 }],
+};
 
-test('trang chủ hiện nội dung mẫu kèm header bảo mật', async () => {
+const quote = { name: 'An', phone: '0900 000 001', items: [{ type: 'product', id: 'ap01-20', qty: 2 }] };
+const pipeQuote = { ...quote, items: [{ type: 'line', id: 'pvc-u', d: 60, qty: 10, price: 1 }] };
+
+test('trang chủ hiện phụ kiện APEC kèm header bảo mật', async () => {
   const response = await send('/', { method: 'GET' });
   const page = await response.text();
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-security-policy'), /default-src 'self'/);
-  assert.match(page, /Ống PVC-U/);
-  assert.match(page, /43\.800 đ/);
+  assert.match(page, /APEC Technology/);
+  assert.match(page, /5\.360 đ/);
 });
 
 test('nút Liên hệ xổ ra đủ thông tin và bỏ mục để trống', async () => {
   const panel = async () => (await (await send('/', { method: 'GET' })).text()).match(/<ul class="contact-panel">[\s\S]*?<\/ul>/)[0];
   const full = await panel();
-  for (const href of ['tel:0900000000', 'https://zalo.me/0900000000', 'mailto:baogia@thongsuot.example', 'https://www.google.com/maps/search/?api=1&amp;query=']) {
+  for (const href of ['tel:0911198665', 'https://zalo.me/0911198666', 'mailto:anphucuong@gmail.com', 'https://www.google.com/maps/search/?api=1&amp;query=']) {
     assert.ok(full.includes(`href="${href}`), href);
   }
-  assert.match(full, /Nhắn Zalo<\/b>0900 000 000/);
-  assert.match(full, /7:00 đến 17:30/);
+  assert.match(full, /Nhắn Zalo<\/b>0911 198 666/);
+  assert.match(full, /13:30 – 17:30/);
 
   const content = await store.getContent();
   Object.assign(content.site, { zalo: '', email: '', address: '', hours: '' });
@@ -85,7 +91,7 @@ test('lưu nội dung thì trang chủ đổi theo và chữ được escape', a
   const { cookie } = await login();
   const content = await store.getContent();
   content.hero.title = '<script>alert(1)</script>';
-  content.lines[0].name = '</script><b>x';
+  content.products[0].name = '</script><b>x';
   const response = await send('/api/admin/content', { method: 'PUT', body: content, headers: { cookie } });
   assert.equal(response.status, 200);
   const page = await (await send('/', { method: 'GET' })).text();
@@ -106,12 +112,13 @@ test('nội dung sai bị từ chối và không ghi đè bản cũ', async () =
   ];
   for (const [change, expected] of cases) {
     const content = await store.getContent();
+    content.lines = [structuredClone(testLine)];
     change(content);
     const response = await send('/api/admin/content', { method: 'PUT', body: content, headers: { cookie } });
     assert.equal(response.status, 400);
     assert.match((await response.json()).error, expected);
   }
-  assert.equal((await store.getContent()).site.name, 'Thông Suốt');
+  assert.equal((await store.getContent()).site.name, 'APEC Technology');
 });
 
 test('xem trước không lưu gì', async () => {
@@ -124,7 +131,8 @@ test('xem trước không lưu gì', async () => {
 });
 
 test('báo giá lấy giá trên server và làm tròn lên theo cây', async () => {
-  assert.equal((await send('/api/quotes', { body: quote })).status, 201);
+  await store.setContent({ ...await store.getContent(), lines: [testLine] });
+  assert.equal((await send('/api/quotes', { body: pipeQuote })).status, 201);
   const [saved] = await store.listQuotes();
   assert.equal(saved.items[0].label, 'Ống PVC-U Ø60 × 2,8 mm');
   assert.equal(saved.items[0].quantity, '10 m (3 cây)');

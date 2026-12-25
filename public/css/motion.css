@@ -3,7 +3,7 @@
 /* Màn mở đầu: tấm che giống lòng ống, giữ chỗ tới khi cảnh 3D sẵn sàng. Quá 3 giây thì tự mở. */
 .intro body::after {
   content: ''; position: fixed; inset: 0; z-index: 40;
-  background: radial-gradient(circle at 50% 50%, #0f52c4 0 12px, #aab6bd 14px, #2a3137 5vmax, #14181b 26vmax, #23292e 75vmax);
+  background: radial-gradient(circle at 50% 50%, #3a4758 0 12px, #cfd6e0 14px, #dde3eb 5vmax, #edf1f6 26vmax, #f7f9fb 75vmax);
   animation: open-up .4s 3s forwards;
 }
 .flying body::after { content: none; }
@@ -59,7 +59,7 @@
 .flood i:first-child::before, .flood i:first-child::after { mask-position-x: 260px; }
 [tabindex='-1']:focus { outline: none; }
 
-.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #d8f4ff 0 12%, #1fa2ff 42%, #0a6fe0); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); }
+.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #ffffff 0 14%, #3d4d63 44%, #111722); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); filter: drop-shadow(0 4px 10px rgb(15 24 38 / .24)); }
 
 /* Câu trả lời và bảng giá mở ra như cuộn giấy */
 .motion :is(.faq details, .price-table)[open] > :not(summary) { animation: unroll .4s cubic-bezier(.2, .8, .2, 1); }
