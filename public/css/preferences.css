@@ -64,7 +64,7 @@
 .dark .hero::before, .dark .contact::before, .dark .steps {
   background: radial-gradient(ellipse at 75% 32%, #26374d, transparent 65%), var(--alabaster);
 }
-.dark .apec-logo { background: #f8fafc; border-radius: 8px; }
+.dark .apec-logo img { filter: contrast(.45) brightness(1.55) saturate(1.4); }
 .dark .bar-nav a, .dark .fields label, .dark .filters button, .dark .faq summary svg,
 .dark .contact-menu summary svg:first-child, .dark .hero .button-line svg { color: var(--ink-soft); }
 .dark .preferences button, .dark .contact-panel a:hover, .dark .contact-panel a:focus-visible,
