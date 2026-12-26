@@ -21,7 +21,7 @@ export const html = (strings, ...values) =>
   new SafeHtml(strings.reduce((out, part, i) => out + toHtml(values[i - 1]) + part));
 
 // Nhúng dữ liệu cho trình duyệt đọc mà không thể thoát ra khỏi thẻ <script>.
-export const jsonBlock = (id, data) =>
+export const jsonBlock = (id, data, type = 'application/json') =>
   new SafeHtml(
-    `<script type="application/json" id="${id}">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`,
+    `<script type="${type}" id="${id}">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`,
   );

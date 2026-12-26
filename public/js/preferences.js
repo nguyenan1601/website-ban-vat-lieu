@@ -1,4 +1,24 @@
 const english = {
+  "Đường dẫn": "Breadcrumb",
+  "Không tìm thấy trang": "Page not found",
+  "Không tìm thấy trang này": "Page not found",
+  "Địa chỉ có thể đã đổi hoặc sản phẩm không còn bán.": "The address may have changed or the product is no longer available.",
+  "Về trang chủ": "Back to home",
+  "Danh sách phụ kiện": "All fittings",
+  "Ảnh công trình": "Project photos",
+  "Thông tin liên hệ": "Contact details",
+  "Chọn nhanh cỡ ống": "Quick size",
+  "Dòng ống": "Pipe ranges",
+  "Xem tất cả câu hỏi": "View all questions",
+  "Cỡ ống": "Conduit size",
+  "Số lượng": "Quantity",
+  "Giảm số lượng": "Decrease quantity",
+  "Tăng số lượng": "Increase quantity",
+  "Phụ kiện liên quan": "Related fittings",
+  "Cần báo giá cho công trình?": "Need a quote for your project?",
+  "Chọn phụ kiện hoặc gửi nhu cầu, APEC sẽ gọi lại.": "Pick fittings or tell us what you need and APEC will call you back.",
+  "Danh sách đang trống.": "Your list is empty.",
+  "Chọn phụ kiện": "Browse fittings",
   "Tiếng Anh": "English",
   "Chế độ tối": "Dark mode",
   "Đến nội dung chính": "Skip to main content",
@@ -15,7 +35,6 @@ const english = {
   "Gửi email": "Email us",
   "Chỉ đường": "Directions",
   "Giờ mở cửa": "Opening hours",
-  "Cơ điện · APEC Technology": "M&E · APEC Technology",
   "Khám phá phụ kiện": "Explore fittings",
   "Cút 90°": "90° elbow",
   "Chếch 120°": "120° bend",
@@ -35,11 +54,9 @@ const english = {
   "Ảnh sản phẩm": "Product photo",
   "Mẫu trước": "Previous fitting",
   "Mẫu sau": "Next fitting",
-  "Danh mục sản phẩm": "Product catalogue",
   "Lọc theo nhóm hàng": "Filter by category",
   "Tất cả": "All",
   "Thêm": "Add",
-  "Ứng dụng tại công trình": "Project examples",
   "Danh sách đang trống. Chọn phụ kiện ở trên hoặc ghi nhu cầu vào ô ghi chú.": "Your list is empty. Add fittings above or describe what you need in the notes.",
   "Tên của bạn": "Your name",
   "Số điện thoại": "Phone number",
@@ -112,12 +129,15 @@ const root = document.documentElement;
 export const isEnglish = () => root.lang === 'en';
 
 function translate(value) {
+  if (value.includes(' | ') && !Object.hasOwn(english, value)) return value.split(' | ').map(translate).join(' | ');
   if (Object.hasOwn(english, value)) return english[value];
-  const sized = value.match(/^(.+) (D\d+)$/);
+  const sized = value.match(/^(.+?) (D\d+(?:, D\d+)*(?: \S+\/\S+)?)$/);
   if (sized) return translate(sized[1]) + ' ' + sized[2];
   if (value.startsWith('/ ')) return '/ ' + translate(value.slice(2));
   const photo = value.match(/^Phóng to ảnh (.+)$/);
   if (photo) return 'Enlarge photo of ' + translate(photo[1]);
+  const all = value.match(/^Xem tất cả (\d+) phụ kiện$/);
+  if (all) return `View all ${all[1]} fittings`;
   const product = value.match(/^Thêm (.+) vào báo giá$/);
   if (product) return 'Add ' + translate(product[1]) + ' to quote';
   return value.replace(/ – Trang chủ$/, ' – Home').replace(/^Xem bảng giá /, 'Prices for ')
@@ -161,7 +181,7 @@ export function startPreferences() {
   function applyTheme() {
     const dark = root.classList.contains('dark');
     theme.setAttribute('aria-checked', dark);
-    document.querySelector('[name="theme-color"]').content = dark ? '#101722' : '#ffffff';
+    document.querySelector('[name="theme-color"]').content = dark ? '#0d1a14' : '#ffffff';
   }
 
   function save(key, value) {

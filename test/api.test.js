@@ -39,6 +39,241 @@ const testLine = {
 const quote = { name: 'An', phone: '0900 000 001', items: [{ type: 'product', id: 'ap01-20', qty: 2 }] };
 const pipeQuote = { ...quote, items: [{ type: 'line', id: 'pvc-u', d: 60, qty: 10, price: 1 }] };
 
+test('điều hướng từ trang chủ và chọn đúng mã phụ kiện', async () => {
+  const home = await (await app.request('/')).text();
+  assert.match(home, /data-quote-form/);
+  assert.doesNotMatch(home, /data-quote-strip/);
+  for (const path of ['/phu-kien', '/thi-cong', '/hoi-dap', '/bao-gia', '/phu-kien/ap01-20']) {
+    assert.ok(home.includes(`href="${path}"`), path);
+    const response = await app.request(path);
+    assert.equal(response.status, 200);
+    const page = await response.text();
+    assert.equal(page.match(/<h1>/g)?.length, 1);
+    // Biểu mẫu đầy đủ chỉ nằm ở trang chủ và trang Báo giá, trang khác dùng dải gọn.
+    assert.equal(page.includes('data-quote-form'), path === '/bao-gia', path);
+    assert.equal(page.includes('data-quote-strip'), path !== '/bao-gia', path);
+    assert.equal(page.match(/<footer/g)?.length, 1);
+    assert.doesNotMatch(page, /class="zone hero"/);
+  }
+  const detail = await (await app.request('/phu-kien/ap01-25')).text();
+  assert.match(detail, /<h1>Cút 90° D25<\/h1>/);
+  assert.match(detail, /7\.500 đ/);
+  assert.match(detail, /data-add="ap01-25"/);
+  assert.match(detail, /href="\/phu-kien\/ap01-32"/);
+});
+
+test('mỗi thẻ phụ kiện chọn được cỡ và số lượng, đầu trang chọn nhanh theo cỡ', async () => {
+  const home = await (await app.request('/')).text();
+  for (const size of ['D20', 'D25', 'D32']) assert.ok(home.includes(`href="#phu-kien" data-size="${size}"`), size);
+  assert.ok(!home.includes('data-size="Vượt dầm"'));
+  assert.equal(home.match(/class="bypass"/g).length, 1);
+  const cards = home.match(/<li class="item">[\s\S]*?<\/form>/g);
+  assert.equal(cards.length, 4);
+  for (const card of cards) {
+    assert.equal(card.match(/ checked/g).length, 1);
+    assert.equal(card.match(/name="qty"/g).length, 1);
+    assert.equal(card.match(/data-add=/g).length, 1);
+  }
+  // Không có JavaScript vẫn đọc được mọi cỡ và giá.
+  for (const text of ['5.360 đ', '7.500 đ', '14.950 đ']) assert.ok(cards[0].includes(text), text);
+  assert.match(cards[3], /Liên hệ/);
+  assert.doesNotMatch(home, />0 đ/);
+});
+
+test('phụ kiện liên quan ưu tiên cùng cỡ và bỏ mã đã ẩn', async () => {
+  const related = async () => (await (await app.request('/phu-kien/ap01-25')).text()).match(/<section class="related">[\s\S]*?<\/section>/)?.[0];
+  const all = await related();
+  for (const id of ['ap02-25', 'ap03-25', 'vai-bo']) assert.ok(all.includes(`href="/phu-kien/${id}"`), id);
+  assert.ok(!all.includes('/phu-kien/ap01-'));
+  const content = await store.getContent();
+  for (const p of content.products) if (p.id === 'ap02-25' || p.id === 'vai-bo') p.visible = false;
+  await store.setContent(content);
+  const some = await related();
+  assert.ok(some.includes('href="/phu-kien/ap02-20"'));
+  assert.ok(!some.includes('ap02-25') && !some.includes('vai-bo'));
+  for (const p of content.products) p.visible = p.id.startsWith('ap01');
+  await store.setContent(content);
+  assert.equal(await related(), undefined);
+});
+
+test('bật dòng ống thì trang chủ vẫn đủ phần 3D và phụ kiện', async () => {
+  await store.setContent({ ...await store.getContent(), lines: [testLine] });
+  const home = await (await app.request('/')).text();
+  for (const part of ['id="pipes"', 'data-stage="tap"', 'data-picker="pvc-u"', 'data-buy', 'data-size="D25"', 'class="pool"']) assert.ok(home.includes(part), part);
+  // Ống 3D đã chạy dọc trang nên không vẽ thêm bó ống ở đầu trang.
+  assert.ok(!home.includes('class="bypass"'));
+});
+
+const page = async (path = '/') => (await app.request(path)).text();
+const edit = async (change) => {
+  const content = await store.getContent();
+  change(content);
+  await store.setContent(content);
+};
+const extra = (n) => Array.from({ length: n }, (_, i) => ({
+  id: `hop-${i}`, name: `Hộp nối ${i}`, category: 'Hộp nối', description: '', unit: 'cái', price: 1000, image: '', visible: true,
+}));
+
+test('thêm cỡ mới chỉ cần tên và nhóm thì vào đúng thẻ, xếp theo cỡ', async () => {
+  const added = { description: '', unit: 'cái', price: 4000, image: '', visible: true };
+  await edit((c) => c.products.unshift(
+    { ...added, id: 'cut-40', name: 'Cút 90° D40', category: 'D40' },
+    { ...added, id: 'cut-16', name: 'cút 90° ', category: 'd 16' },
+  ));
+  const home = await page();
+  const cards = home.match(/<li class="item">[\s\S]*?<\/form>/g);
+  assert.equal(cards.length, 4);
+  const card = cards.find((x) => x.includes('value="cut-40"'));
+  assert.deepEqual([...card.matchAll(/data-category="([^"]+)"/g)].map((m) => m[1]), ['D16', 'D20', 'D25', 'D32', 'D40']);
+  assert.match(card, /src="\/img\/apec\/cut\.webp"/);
+  assert.match(card, /Đổi hướng ống tại góc vuông/);
+  assert.deepEqual([...home.matchAll(/data-size="([^"]+)"/g)].map((m) => m[1]), ['D16', 'D20', 'D25', 'D32', 'D40']);
+  const detail = await page('/phu-kien/cut-16');
+  assert.match(detail, /<h1>Cút 90° D16<\/h1>/);
+  assert.match(detail, /src="\/img\/apec\/cut\.webp"/);
+  await send('/api/quotes', { body: { ...quote, items: [{ type: 'product', id: 'cut-16', qty: 2 }] } });
+  assert.match((await store.listQuotes())[0].items[0].label, /D16$/);
+});
+
+test('nhiều sản phẩm thì trang chủ chỉ hiện sáu thẻ và dẫn sang danh mục', async () => {
+  await edit((c) => c.products.push(...extra(9)));
+  const home = await page();
+  assert.equal(home.match(/<li class="item">/g).length, 6);
+  assert.match(home, /href="\/phu-kien"[^>]*>Xem tất cả 13 phụ kiện</);
+  assert.match(home, /href="\/phu-kien\?loai=D20" data-size="D20"/);
+  assert.match(home, /href="\/phu-kien\?loai=H%E1%BB%99p%20n%E1%BB%91i"/);
+  const all = await page('/phu-kien');
+  assert.equal(all.match(/<li class="item">/g).length, 13);
+  assert.equal(all.match(/no-photo/g).length, 9);
+});
+
+test('nhiều câu hỏi thì trang chủ hiện sáu câu đầu, trang Hỏi đáp hiện đủ', async () => {
+  await edit((c) => { c.faq.items = Array.from({ length: 30 }, (_, i) => ({ q: `Câu ${i}?`, a: 'Trả lời' })); });
+  const home = await page();
+  assert.equal(home.match(/<details><summary>/g).length, 6);
+  assert.match(home, /href="\/hoi-dap"[^>]*>Xem tất cả câu hỏi</);
+  assert.equal((await page('/hoi-dap')).match(/<details><summary>/g).length, 30);
+});
+
+test('nhiều dòng ống thì thanh điều hướng gộp thành một mục', async () => {
+  const nav = async (n) => {
+    await edit((c) => { c.lines = Array.from({ length: n }, (_, i) => ({ ...testLine, id: `ong-${i}`, name: `Dòng số ${i}` })); });
+    return (await page()).match(/<nav class="bar-nav"[\s\S]*?<\/nav>/)[0];
+  };
+  assert.match(await nav(2), /Dòng số 1/);
+  const many = await nav(8);
+  assert.match(many, /href="\/#ong-0">Dòng ống</);
+  assert.doesNotMatch(many, /Dòng số/);
+});
+
+test('tiêu đề dài tự thu nhỏ, tiêu đề để trống không tạo khung rỗng', async () => {
+  assert.doesNotMatch(await page(), /--fit/);
+  await edit((c) => {
+    c.hero.title = 'Phụ kiện ống điện PVC lắp ghép '.repeat(4).slice(0, 120);
+    c.steps.title = '';
+    c.faq.title = '';
+  });
+  const home = await page();
+  assert.match(home, /<h1 style="--fit:0?\.\d+">/);
+  assert.doesNotMatch(home, /<h2[^>]*><\/h2>/);
+  assert.match(await page('/thi-cong'), /<h1>Thi công<\/h1>/);
+  assert.match(await page('/hoi-dap'), /<h1>Hỏi đáp<\/h1>/);
+});
+
+const get = (path, headers = {}) => app.request(`https://shop.test${path}`, { headers: { host: 'shop.test', accept: 'text/html', ...headers } });
+const seo = async (path) => {
+  const text = await (await get(path)).text();
+  const meta = (key) => text.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`))?.[1];
+  const graph = JSON.parse(text.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1])['@graph'];
+  return { text, meta, title: text.match(/<title>(.*?)<\/title>/)[1], canonical: text.match(/<link rel="canonical" href="([^"]*)"/)?.[1], of: (type) => graph.find((x) => x['@type'] === type) };
+};
+const PAGES = ['/', '/phu-kien', '/phu-kien/ap01-20', '/phu-kien/ap01-25', '/phu-kien/vai-bo', '/thi-cong', '/hoi-dap', '/bao-gia'];
+
+test('SEO: mỗi trang có tiêu đề, mô tả, địa chỉ chuẩn và ảnh chia sẻ riêng', async () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const path of PAGES) {
+    const { meta, title, canonical } = await seo(`${path}?sl=5&loai=D20`);
+    assert.equal(canonical, `https://shop.test${path}`);
+    assert.equal(meta('og:url'), canonical);
+    assert.match(meta('og:image'), /^https:\/\/shop\.test\/img\//);
+    assert.equal(meta('twitter:card'), 'summary_large_image');
+    assert.ok(meta('description').length >= 40 && meta('description').length <= 170, `${path}: ${meta('description')}`);
+    titles.add(title);
+    descriptions.add(meta('description'));
+  }
+  assert.equal(titles.size, PAGES.length);
+  assert.equal(descriptions.size, PAGES.length);
+  assert.match((await seo('/phu-kien/ap01-25')).title, /^Cút 90° D25 AP01\/25 \| APEC Technology$/);
+});
+
+test('SEO: dữ liệu có cấu trúc đúng với nội dung trên trang', async () => {
+  const home = await seo('/');
+  assert.equal(home.of('LocalBusiness').telephone, '0911 198 665');
+  assert.equal(home.of('LocalBusiness').url, 'https://shop.test/');
+  assert.equal(home.of('WebSite').name, 'APEC Technology');
+  const product = (await seo('/phu-kien/ap01-25')).of('Product');
+  assert.equal(product.name, 'Cút 90° D25');
+  assert.equal(product.sku, 'AP01/25');
+  assert.deepEqual([product.offers.price, product.offers.priceCurrency, product.offers.url], [7500, 'VND', 'https://shop.test/phu-kien/ap01-25']);
+  assert.equal((await seo('/phu-kien/vai-bo')).of('Product').offers, undefined);
+  const crumbs = (await seo('/phu-kien/ap01-25')).of('BreadcrumbList').itemListElement;
+  assert.deepEqual(crumbs.map((x) => x.name), ['Trang chủ', 'Phụ kiện', 'Cút 90° D25']);
+  assert.equal((await seo('/hoi-dap')).of('FAQPage').mainEntity.length, 3);
+  assert.equal((await seo('/phu-kien')).of('ItemList').itemListElement.length, 4);
+  await edit((c) => { c.faq.items[0].q = '</script><b>x'; });
+  assert.ok(!(await seo('/hoi-dap')).text.includes('</script><b>x'));
+});
+
+test('SEO: robots.txt và sitemap.xml chỉ nêu trang đang hiện', async () => {
+  const robots = await (await get('/robots.txt')).text();
+  assert.match(robots, /Disallow: \/api\//);
+  assert.match(robots, /Sitemap: https:\/\/shop\.test\/sitemap\.xml/);
+  const read = async () => [...(await (await get('/sitemap.xml')).text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.match((await get('/sitemap.xml')).headers.get('content-type'), /application\/xml/);
+  const all = await read();
+  for (const path of PAGES) assert.ok(all.includes(`https://shop.test${path}`), path);
+  assert.equal(all.length, 15);
+  await edit((c) => { c.faq.visible = false; c.products.find((p) => p.id === 'ap01-25').visible = false; });
+  const some = await read();
+  assert.ok(!some.some((x) => x.endsWith('/hoi-dap') || x.endsWith('/ap01-25')));
+});
+
+test('SEO: tên miền chính được dùng cho mọi địa chỉ chuẩn', async () => {
+  app = createApp(() => ({ store, admin: {}, ip, secure: true, siteUrl: 'https://tenmien.vn/' }));
+  assert.equal((await seo('/phu-kien')).canonical, 'https://tenmien.vn/phu-kien');
+  assert.match(await (await get('/sitemap.xml')).text(), /<loc>https:\/\/tenmien\.vn\/<\/loc>/);
+});
+
+test('SEO: trang không có thật trả về 404 kèm đường đi tiếp, dấu gạch cuối được chuyển hướng', async () => {
+  const missing = await get('/phu-kien/khong-co');
+  assert.equal(missing.status, 404);
+  const text = await missing.text();
+  assert.match(text, /<meta name="robots" content="noindex"/);
+  assert.doesNotMatch(text, /rel="canonical"/);
+  assert.match(text, /href="\/phu-kien"/);
+  const moved = await get('/phu-kien/?loai=D20');
+  assert.equal(moved.status, 301);
+  assert.equal(moved.headers.get('location'), '/phu-kien?loai=D20');
+  assert.equal((await get('//evil.test/')).headers.get('location'), '/evil.test');
+  assert.match((await get('/img/khong-co.png', { accept: 'image/*' })).headers.get('content-type'), /text\/plain/);
+});
+
+test('trang đã ẩn và mã không tồn tại trả về 404', async () => {
+  const content = await store.getContent();
+  content.products.find(p => p.id === 'ap01-25').visible = false;
+  content.steps.visible = content.faq.visible = false;
+  await store.setContent(content);
+  for (const path of ['/phu-kien/ap01-25', '/phu-kien/unknown', '/thi-cong', '/hoi-dap']) {
+    assert.equal((await app.request(path)).status, 404);
+  }
+  assert.doesNotMatch(await (await app.request('/phu-kien/ap01-20')).text(), /ap01-25/);
+  content.shop.visible = false;
+  await store.setContent(content);
+  assert.equal((await app.request('/phu-kien')).status, 404);
+  assert.equal((await app.request('/phu-kien/ap01-20')).status, 404);
+});
+
 test('trang chủ hiện phụ kiện APEC kèm header bảo mật', async () => {
   const response = await send('/', { method: 'GET' });
   const page = await response.text();
@@ -46,6 +281,14 @@ test('trang chủ hiện phụ kiện APEC kèm header bảo mật', async () =>
   assert.match(response.headers.get('content-security-policy'), /default-src 'self'/);
   assert.match(page, /APEC Technology/);
   assert.match(page, /5\.360 đ/);
+});
+
+test('nút Liên hệ ghim ở góc có trên mọi trang, không còn trong thanh đầu trang', async () => {
+  for (const path of ['/', '/phu-kien', '/phu-kien/ap01-20', '/thi-cong', '/hoi-dap', '/bao-gia']) {
+    const html = await page(path);
+    assert.equal(html.match(/data-contact-menu/g)?.length, 1, path);
+    assert.doesNotMatch(html.match(/<header class="bar">[\s\S]*?<\/header>/)[0], /data-contact-menu/);
+  }
 });
 
 test('nút Liên hệ xổ ra đủ thông tin và bỏ mục để trống', async () => {
@@ -66,6 +309,7 @@ test('nút Liên hệ xổ ra đủ thông tin và bỏ mục để trống', as
 test('mọi API quản trị đều đòi đăng nhập', async () => {
   for (const [method, path] of [
     ['GET', '/content'], ['PUT', '/content'], ['GET', '/quotes'], ['PATCH', '/quotes/x'], ['DELETE', '/quotes/x'],
+    ['GET', '/export/quotes'], ['GET', '/export/quotes/x'], ['GET', '/export/products'], ['GET', '/export/lines'],
     ['POST', '/upload'], ['POST', '/password'], ['POST', '/preview'], ['POST', '/logout'],
   ]) {
     const response = await send(`/api/admin${path}`, { method, body: method === 'GET' ? undefined : {} });

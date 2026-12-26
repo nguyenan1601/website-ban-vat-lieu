@@ -59,7 +59,60 @@
 .flood i:first-child::before, .flood i:first-child::after { mask-position-x: 260px; }
 [tabindex='-1']:focus { outline: none; }
 
-.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #ffffff 0 14%, #3d4d63 44%, #111722); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); filter: drop-shadow(0 4px 10px rgb(15 24 38 / .24)); }
+.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #ffffff 0 14%, #ffe08a 44%, #ffc21a); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); filter: drop-shadow(0 4px 10px rgb(15 24 38 / .24)); }
 
 /* Câu trả lời và bảng giá mở ra như cuộn giấy */
 .motion :is(.faq details, .price-table)[open] > :not(summary) { animation: unroll .4s cubic-bezier(.2, .8, .2, 1); }
+
+/* Chuyển trang mượt (Cross-Document View Transitions + dự phòng cho trình duyệt cũ) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  .bar { view-transition-name: site-bar; }
+  .contact-menu:not([open]) { view-transition-name: contact-fab; }
+  .dock { view-transition-name: mobile-dock; }
+
+  ::view-transition-group(site-bar) { z-index: 10; }
+  ::view-transition-group(contact-fab),
+  ::view-transition-group(mobile-dock) { z-index: 20; }
+
+  ::view-transition-old(site-bar),
+  ::view-transition-new(site-bar) { animation-duration: 180ms; }
+  ::view-transition-old(contact-fab),
+  ::view-transition-new(contact-fab),
+  ::view-transition-old(mobile-dock),
+  ::view-transition-new(mobile-dock) { animation: none; }
+
+  ::view-transition-old(root) { animation: vt-out-up 200ms cubic-bezier(.4, 0, 1, 1) both; }
+  ::view-transition-new(root) { animation: vt-in-up 320ms cubic-bezier(.22, 1, .36, 1) both; }
+
+  :root[data-nav-dir='forward']::view-transition-old(root) { animation-name: vt-out-left; }
+  :root[data-nav-dir='forward']::view-transition-new(root) { animation-name: vt-in-right; }
+  :root[data-nav-dir='back']::view-transition-old(root) { animation-name: vt-out-right; }
+  :root[data-nav-dir='back']::view-transition-new(root) { animation-name: vt-in-left; }
+
+  /* Dự phòng khi trình duyệt chưa hỗ trợ @view-transition */
+  .page-leave main,
+  .page-leave > footer {
+    animation: vt-out-up 170ms cubic-bezier(.4, 0, 1, 1) forwards;
+    pointer-events: none;
+  }
+  .page-leave[data-nav-dir='forward'] main,
+  .page-leave[data-nav-dir='forward'] > footer { animation-name: vt-out-left; }
+  .page-leave[data-nav-dir='back'] main,
+  .page-leave[data-nav-dir='back'] > footer { animation-name: vt-out-right; }
+
+  .page-enter main,
+  .page-enter > footer { animation: vt-in-up 300ms cubic-bezier(.22, 1, .36, 1) both; }
+  .page-enter[data-nav-dir='forward'] main,
+  .page-enter[data-nav-dir='forward'] > footer { animation-name: vt-in-right; }
+  .page-enter[data-nav-dir='back'] main,
+  .page-enter[data-nav-dir='back'] > footer { animation-name: vt-in-left; }
+}
+
+@keyframes vt-out-up { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes vt-in-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-22px); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(22px); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }

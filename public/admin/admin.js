@@ -10,7 +10,7 @@ try {
   root.dataset.theme = 'light';
 }
 
-const state = { saved: null, draft: null, quotes: [], page: 'quotes', open: null, menuOpen: false, message: ['', ''] };
+const state = { saved: null, draft: null, quotes: [], quoteFilter: '', page: 'quotes', animatePage: false, open: null, menuOpen: false, message: ['', ''] };
 
 // ---------- Tiện ích ----------
 function h(tag, props, ...children) {
@@ -43,6 +43,74 @@ async function api(path, { method = 'GET', body, raw } = {}) {
   }
   if (!response.ok) throw new Error(data.error ?? 'Máy chủ gặp lỗi. Thử lại sau ít phút.');
   return data;
+}
+
+async function downloadExcel(path, fallbackName) {
+  let response;
+  try {
+    response = await fetch(`/api/admin${path}`);
+  } catch {
+    throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) showLogin(data.error, Boolean(state.draft));
+    throw new Error(data.error ?? 'Không xuất được file Excel. Thử lại sau ít phút.');
+  }
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const filename = /filename="([^"]+)"/i.exec(disposition)?.[1] || fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const link = h('a', { href: url, download: filename, hidden: true });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return filename;
+}
+
+function exportButton(label, path, { fallbackName, small = false, disabled = false, warnDirty = false, title } = {}) {
+  const text = h('span', {}, label);
+  const button = h(
+    'button',
+    {
+      type: 'button',
+      className: small ? 'button small' : 'button',
+      disabled,
+      title: title || label,
+      onclick: async () => {
+        button.disabled = true;
+        text.textContent = 'Đang xuất…';
+        try {
+          await downloadExcel(path, fallbackName);
+          state.message = [
+            warnDirty && isDirty()
+              ? 'Đã xuất Excel từ dữ liệu đã lưu. Bấm "Lưu thay đổi" để xuất kèm chỉnh sửa mới.'
+              : 'Đã tải xuống file Excel.',
+            'good',
+          ];
+          renderSaveBar();
+        } catch (error) {
+          state.message = [error.message, 'bad'];
+          if (saveBox?.isConnected) renderSaveBar();
+        } finally {
+          button.disabled = disabled;
+          text.textContent = label;
+        }
+      },
+    },
+    glyph('download'),
+    text,
+  );
+  return button;
+}
+
+function pageHeader(title, hint, ...actions) {
+  return h(
+    'header',
+    { className: actions.length ? 'page-head' : '' },
+    h('div', { className: 'page-head-copy' }, h('h1', {}, title), hint && h('p', { className: 'hint' }, hint)),
+    actions.length > 0 && h('div', { className: 'page-actions' }, ...actions),
+  );
 }
 
 const isDirty = () => JSON.stringify(state.draft) !== JSON.stringify(state.saved);
@@ -169,7 +237,26 @@ function imageField(product) {
 const STATUS = { new: 'Mới', contacted: 'Đã gọi', done: 'Xong' };
 
 function quotesPage() {
-  const list = state.quotes.map((q) => {
+  const visibleQuotes = state.quoteFilter
+    ? state.quotes.filter((q) => q.status === state.quoteFilter)
+    : state.quotes;
+  const filterSelect = h(
+    'select',
+    {
+      className: 'filter-select',
+      ariaLabel: 'Lọc yêu cầu theo trạng thái',
+      onchange: () => {
+        state.quoteFilter = filterSelect.value;
+        renderMain();
+      },
+    },
+    [['', 'Tất cả trạng thái'], ...Object.entries(STATUS)].map(([value, label]) =>
+      h('option', { value, selected: state.quoteFilter === value }, label),
+    ),
+  );
+  const exportPath = state.quoteFilter ? `/export/quotes?status=${encodeURIComponent(state.quoteFilter)}` : '/export/quotes';
+
+  const list = visibleQuotes.map((q) => {
     const select = h(
       'select',
       {
@@ -196,29 +283,74 @@ function quotesPage() {
       q.note && h('p', {}, `Ghi chú: ${q.note}`),
       q.items.length > 0 &&
         h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Mặt hàng', 'Số lượng', 'Tạm tính'].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, q.items.map((i) => h('tr', {}, h('td', {}, i.label), h('td', {}, i.quantity), h('td', {}, i.total ? money(i.total) : 'Liên hệ'))), h('tr', {}, h('th', { scope: 'row', colSpan: 2 }, 'Tổng tạm tính'), h('th', {}, q.items.every((i) => i.total) ? money(q.total) : 'Liên hệ'))))),
-      h('div', { className: 'row end', style: 'margin-top:16px' }, h('label', { className: 'row' }, 'Trạng thái', select), removeButton('Xóa yêu cầu', async () => {
-        try {
-          await api(`/quotes/${q.id}`, { method: 'DELETE' });
-          state.quotes = state.quotes.filter((x) => x !== q);
-        } catch (error) {
-          state.message = [error.message, 'bad'];
-        }
-        render();
-      })),
+      h(
+        'div',
+        { className: 'row end', style: 'margin-top:16px' },
+        h('label', { className: 'row' }, 'Trạng thái', select),
+        h(
+          'div',
+          { className: 'row' },
+          exportButton('Xuất Excel', `/export/quotes/${q.id}`, {
+            small: true,
+            fallbackName: 'phieu-bao-gia.xlsx',
+            title: `Xuất phiếu báo giá của ${q.name}`,
+          }),
+          removeButton('Xóa yêu cầu', async () => {
+            try {
+              await api(`/quotes/${q.id}`, { method: 'DELETE' });
+              state.quotes = state.quotes.filter((x) => x !== q);
+            } catch (error) {
+              state.message = [error.message, 'bad'];
+            }
+            render();
+          }),
+        ),
+      ),
     );
   });
   return [
-    h('header', {}, h('h1', {}, 'Yêu cầu báo giá'), h('p', { className: 'hint' }, 'Khách gửi từ trang web sẽ hiện ở đây, mới nhất ở trên.')),
-    ...(list.length ? list : [h('div', { className: 'panel empty' },
-      glyph('quotes'), h('h2', {}, 'Chưa có yêu cầu báo giá'),
-      h('p', { className: 'hint' }, 'Bạn có thể gửi thử một yêu cầu từ trang web.'))]),
+    pageHeader(
+      'Yêu cầu báo giá',
+      'Khách gửi từ trang web sẽ hiện ở đây, mới nhất ở trên.',
+      state.quotes.length > 0 && filterSelect,
+      exportButton('Xuất Excel', exportPath, {
+        fallbackName: 'yeu-cau-bao-gia.xlsx',
+        disabled: visibleQuotes.length === 0,
+        title: visibleQuotes.length === 0 ? 'Chưa có yêu cầu báo giá để xuất' : 'Xuất danh sách yêu cầu báo giá ra Excel',
+      }),
+    ),
+    ...(list.length
+      ? list
+      : [
+          h(
+            'div',
+            { className: 'panel empty' },
+            glyph('quotes'),
+            h('h2', {}, state.quoteFilter ? 'Không có yêu cầu ở trạng thái này' : 'Chưa có yêu cầu báo giá'),
+            h(
+              'p',
+              { className: 'hint' },
+              state.quoteFilter ? 'Chọn "Tất cả trạng thái" để xem toàn bộ yêu cầu.' : 'Bạn có thể gửi thử một yêu cầu từ trang web.',
+            ),
+          ),
+        ]),
   ];
 }
 
 function linesPage() {
   const { lines } = state.draft;
+  const savedLinesCount = state.saved.lines.length;
   return [
-    h('header', {}, h('h1', {}, 'Dòng ống'), h('p', { className: 'hint' }, 'Mỗi dòng là một vùng màu trên trang. Ống 3D lấy màu, cỡ và kiểu mối nối từ đây.')),
+    pageHeader(
+      'Dòng ống',
+      'Mỗi dòng là một vùng màu trên trang. Ống 3D lấy màu, cỡ và kiểu mối nối từ đây.',
+      exportButton('Xuất Excel', '/export/lines', {
+        fallbackName: 'danh-sach-dong-ong.xlsx',
+        disabled: savedLinesCount === 0,
+        warnDirty: true,
+        title: savedLinesCount === 0 ? 'Chưa có dòng ống đã lưu để xuất' : 'Xuất danh sách dòng ống và bảng cỡ ống ra Excel',
+      }),
+    ),
     ...lines.map((line, index) =>
       entry({
         key: line,
@@ -282,8 +414,18 @@ function sizesTable(line) {
 
 function productsPage() {
   const { products, shop } = state.draft;
+  const savedProductsCount = state.saved.products.length;
   return [
-    h('header', {}, h('h1', {}, 'Phụ kiện'), h('p', { className: 'hint' }, 'Sản phẩm bán kèm ống. Để giá bằng 0 thì trang hiện "Giá liên hệ".')),
+    pageHeader(
+      'Phụ kiện',
+      'Sản phẩm bán kèm ống. Để giá bằng 0 thì trang hiện "Giá liên hệ".',
+      exportButton('Xuất Excel', '/export/products', {
+        fallbackName: 'danh-sach-phu-kien.xlsx',
+        disabled: savedProductsCount === 0,
+        warnDirty: true,
+        title: savedProductsCount === 0 ? 'Chưa có phụ kiện đã lưu để xuất' : 'Xuất danh sách phụ kiện ra Excel',
+      }),
+    ),
     panel('Phần mở đầu', grid(field('Tiêu đề', shop, 'title', { max: 120 }), field('Dòng giới thiệu', shop, 'text', { max: 300 })), toggle('Hiện phần phụ kiện trên trang', shop, 'visible')),
     h('div', { className: 'row', style: 'margin-bottom:14px' }, h('button', { type: 'button', className: 'button new', onclick: () => {
       const product = { id: '', name: 'Sản phẩm mới', category: products[0]?.category ?? '', description: '', unit: 'cái', price: 0, image: '', visible: true };
@@ -303,8 +445,8 @@ function productsPage() {
         body: () => [
           imageField(p),
           grid(
-            field('Tên', p, 'name', { span: 6, max: 100 }),
-            field('Nhóm hàng', p, 'category', { max: 50, hint: 'Các sản phẩm ghi cùng tên nhóm sẽ lọc chung với nhau.' }),
+            field('Tên', p, 'name', { span: 6, max: 100, hint: 'Cùng tên, khác cỡ sẽ nằm chung một thẻ. Ví dụ: Cút 90° D20, Cút 90° D25.' }),
+            field('Nhóm hàng', p, 'category', { max: 50, hint: 'Phụ kiện theo cỡ ống thì ghi D20, D25… Các loại khác ghi tên nhóm để lọc chung.' }),
             field('Đơn vị', p, 'unit', { max: 20 }),
             field('Giá (đ)', p, 'price', { type: 'number', step: 1 }),
             field('Mô tả', p, 'description', { span: 6, rows: 2, max: 300 }),
@@ -404,6 +546,7 @@ const paths = {
   close: 'M6 6l12 12M18 6 6 18',
   menu: 'M4 7h16M4 12h16M4 17h16',
   chevron: 'M6 9l6 6 6-6',
+  download: 'M12 3v12m-4-4 4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
 };
 
 function glyph(name) {
@@ -446,14 +589,19 @@ function themeButton() {
 
 function render() {
   const fresh = state.quotes.filter((q) => q.status === 'new').length;
-  mainBox = h('main', { className: 'page' });
+  const entering = state.animatePage;
+  state.animatePage = false;
+  mainBox = h('main', { className: entering ? 'page page-switch' : 'page' });
   saveBox = h('div', {});
   const navButton = (id) => {
     const [label] = PAGES[id];
     return h('button', {
       type: 'button',
       'aria-current': id === state.page && 'page',
-      onclick: () => { state.page = id; state.open = null; state.menuOpen = false; state.message = ['', '']; render(); scrollTo(0, 0); },
+      onclick: () => {
+        if (state.page !== id) state.animatePage = true;
+        state.page = id; state.open = null; state.menuOpen = false; state.message = ['', '']; render(); scrollTo(0, 0);
+      },
     }, glyph(id), label, id === 'quotes' && fresh > 0 && h('span', { className: 'badge' }, fresh));
   };
   app.replaceChildren(

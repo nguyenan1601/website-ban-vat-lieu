@@ -5,7 +5,7 @@ const lively = () => root.classList.contains('motion') && !matchMedia('(prefers-
 // ---------- Chữ và khối nội dung hiện ra khi cuộn tới ----------
 const HEADINGS = 'h1, h2';
 const BLOCKS = '.hero-copy > :not(h1), .line-copy > :not(h2, .picker), .picker .quote-row, .shop-head .lead, .filters, .faq details, .contact-copy > :not(h2)';
-const POPS = '.size, .step-list li';
+const POPS = '.size';
 
 function revealOnScroll(alreadyVisible) {
   const watch = (elements, className, margin) => {
@@ -166,7 +166,7 @@ export function dropIntoCart(button) {
   });
   drop.animate(frames, { duration: 680, easing: 'cubic-bezier(.45, .05, .7, .6)' }).finished.finally(() => {
     drop.remove();
-    badge.animate({ transform: ['scale(1)', 'scale(1.7)', 'scale(.85)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
+    badge.animate({ transform: ['scale(1)', 'scale(1.35)', 'scale(.9)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' });
   });
 }
 
@@ -189,6 +189,83 @@ export function rearrange(items, change) {
   });
 }
 
+// ---------- Chuyển trang dự phòng khi trình duyệt chưa hỗ trợ @view-transition ----------
+function routeRank(pathname) {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') return 0;
+  if (path === '/phu-kien') return 1;
+  if (path.startsWith('/phu-kien/')) return 1.5;
+  if (path === '/thi-cong') return 2;
+  if (path === '/hoi-dap') return 3;
+  if (path === '/bao-gia') return 4;
+  return -1;
+}
+
+function pageTransitions() {
+  let leaving = false;
+  addEventListener('pageshow', (event) => {
+    leaving = false;
+    if (event.persisted || root.classList.contains('page-leave')) {
+      root.classList.remove('page-leave', 'page-enter');
+      delete root.dataset.navDir;
+    }
+  });
+
+  if (root.classList.contains('page-enter')) {
+    const main = document.querySelector('main');
+    const done = () => {
+      root.classList.remove('page-enter');
+      delete root.dataset.navDir;
+    };
+    main?.addEventListener('animationend', (e) => e.target === main && done(), { once: true });
+    setTimeout(done, 420);
+  }
+
+  // Trình duyệt có Cross-Document View Transitions tự xử lý qua @view-transition trong CSS.
+  if ('onpagereveal' in window) return;
+
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (
+      !link ||
+      leaving ||
+      event.defaultPrevented ||
+      event.button ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey ||
+      link.target ||
+      link.hasAttribute('download') ||
+      !lively()
+    ) return;
+    let url;
+    try {
+      url = new URL(link.href, location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== location.origin) return;
+    if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/')) return;
+    // Cùng trang và chỉ đổi neo (#) thì để cuộn mượt hoặc floodNavigation xử lý.
+    if (url.pathname === location.pathname && url.search === location.search) return;
+
+    event.preventDefault();
+    leaving = true;
+    const from = routeRank(location.pathname);
+    const to = routeRank(url.pathname);
+    const dir = from >= 0 && to >= 0 && from !== to ? (to > from ? 'forward' : 'back') : 'fade';
+    if (dir === 'forward' || dir === 'back') root.dataset.navDir = dir;
+    try {
+      sessionStorage.setItem('page-nav', `${dir}:${Date.now()}`);
+    } catch {
+      // Storage may be disabled.
+    }
+    root.classList.add('page-leave');
+    setTimeout(() => location.assign(url.href), 170);
+  });
+}
+
 export function startMotion({ alreadyVisible }) {
   if (!lively()) return;
   revealOnScroll(alreadyVisible);
@@ -197,4 +274,5 @@ export function startMotion({ alreadyVisible }) {
     floodNavigation();
   }
   tiltPhotos();
+  pageTransitions();
 }

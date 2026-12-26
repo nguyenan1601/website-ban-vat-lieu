@@ -10,7 +10,7 @@ import { createApp } from '../app.js';
 import { hashPassword, randomToken } from '../auth.js';
 import { SECURITY_HEADERS } from '../headers.js';
 import { createStore } from '../store.js';
-import { adminPassword, adminUser, behindProxy, databaseFile, port, root } from './config.js';
+import { adminPassword, adminUser, behindProxy, databaseFile, port, root, siteUrl } from './config.js';
 import { openDatabase } from './sqlite.js';
 
 const schema = readFileSync(path.join(root, 'migrations', '0001_init.sql'), 'utf8');
@@ -25,6 +25,7 @@ if (!adminPassword && !(await store.getAdmin())) {
 
 const site = createApp((c) => ({
   store,
+  siteUrl,
   admin: { username: adminUser, password: adminPassword },
   // Caddy/Nginx nối IP thật của khách vào cuối X-Forwarded-For.
   ip: (behindProxy && c.req.header('x-forwarded-for')?.split(',').at(-1).trim()) || getConnInfo(c).remote.address,
@@ -43,7 +44,8 @@ app.use(
     },
   }),
 );
-app.route('/', site);
+// Gọi thẳng thay vì gắn route để trang 404 của website được dùng.
+app.all('*', (c) => site.fetch(c.req.raw, c.env));
 
 const server = serve({ fetch: app.fetch, port }, () => {
   console.log(`\nTrang web:  http://localhost:${port}\nQuản trị:   http://localhost:${port}/admin/\n`);

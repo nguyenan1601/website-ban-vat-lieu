@@ -35,6 +35,10 @@ export function createStore(db) {
         .all();
       return results.map((r) => ({ ...JSON.parse(r.data), id: r.id, createdAt: r.created_at, status: r.status }));
     },
+    async getQuote(id) {
+      const r = await first('SELECT id, created_at, status, data FROM quotes WHERE id = ?', id);
+      return r && { ...JSON.parse(r.data), id: r.id, createdAt: r.created_at, status: r.status };
+    },
     addQuote: (quote) =>
       run(
         'INSERT INTO quotes (id, created_at, data) VALUES (?, ?, ?)',

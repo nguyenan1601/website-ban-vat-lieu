@@ -95,7 +95,7 @@ async function startPipes() {
 // Phần 3D tải lâu thì các hiệu ứng còn lại không chờ nó.
 const fallback = setTimeout(endIntro, Math.max(0, COVER_OPENS - performance.now()));
 if (!root.classList.contains('intro')) endIntro();
-if (data.lines.length && hasWebGL()) {
+if (document.getElementById('pipes') && hasWebGL()) {
   startPipes().catch((error) => {
     console.error(error);
     root.classList.remove('boarding', 'flying');

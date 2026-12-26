@@ -1,8 +1,17 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { checkLogin, endSession, hashPassword, hasSession, sha256, startSession } from './auth.js';
+import {
+  buildLinesWorkbook,
+  buildProductsWorkbook,
+  buildQuotesWorkbook,
+  buildQuoteWorkbook,
+  exportFilename,
+  XLSX_MIME,
+} from './export.js';
 import { SECURITY_HEADERS } from './headers.js';
-import { renderPage } from './render/page.js';
+import { renderPage, renderSitemap } from './render/page.js';
+import { robots } from './render/seo.js';
 import { normalizeContent, normalizeQuote, ValidationError } from './schema.js';
 
 const QUOTE_STATUSES = new Set(['new', 'contacted', 'done']);
@@ -31,7 +40,8 @@ const limitBody = (maxSize, message) =>
   bodyLimit({ maxSize, onError: (c) => c.json({ error: message }, 413) });
 
 /**
- * getContext(c) trả về { store, admin: { username, password }, ip, secure } cho mỗi yêu cầu.
+ * getContext(c) trả về { store, admin: { username, password }, ip, secure, siteUrl } cho mỗi yêu cầu.
+ * siteUrl là tên miền chính (không bắt buộc), dùng cho địa chỉ chuẩn khi web mở được bằng nhiều tên miền.
  * Cloudflare và Node cung cấp các giá trị này theo cách riêng.
  */
 export function createApp(getContext) {
@@ -51,10 +61,24 @@ export function createApp(getContext) {
     await next();
   };
 
-  app.get('/', async (c) => {
-    c.header('Cache-Control', 'no-cache');
-    return c.html(renderPage(await c.get('ctx').store.getContent()));
-  });
+  const originOf = (c) => {
+    const { siteUrl, secure } = c.get('ctx');
+    if (siteUrl && URL.canParse(siteUrl)) return new URL(siteUrl).origin;
+    return `${secure ? 'https' : 'http'}://${c.req.header('host') ?? new URL(c.req.url).host}`;
+  };
+
+  app.get('/robots.txt', (c) => c.text(robots(originOf(c))));
+  app.get('/sitemap.xml', async (c) =>
+    c.body(renderSitemap(await c.get('ctx').store.getContent(), originOf(c)), 200, { 'Content-Type': 'application/xml; charset=UTF-8' }),
+  );
+
+  for (const route of ['/', '/phu-kien', '/phu-kien/:id', '/thi-cong', '/hoi-dap', '/bao-gia']) {
+    app.get(route, async (c) => {
+      c.header('Cache-Control', 'no-cache');
+      const page = renderPage(await c.get('ctx').store.getContent(), route, c.req.param('id'), originOf(c));
+      return page ? c.html(page) : c.notFound();
+    });
+  }
 
   app.get('/uploads/:name', async (c) => {
     const file = await c.get('ctx').store.getUpload(c.req.param('name'));
@@ -144,6 +168,40 @@ export function createApp(getContext) {
     return found ? c.json({ ok: true }) : c.json({ error: GONE }, 404);
   });
 
+  const xlsxResponse = (c, bytes, filename) =>
+    c.body(bytes, 200, {
+      'Content-Type': XLSX_MIME,
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    });
+
+  admin.get('/export/quotes', async (c) => {
+    const { store } = c.get('ctx');
+    const status = c.req.query('status') || '';
+    if (status && !QUOTE_STATUSES.has(status)) throw new ValidationError('Trạng thái lọc không hợp lệ.');
+    const [quotes, content] = await Promise.all([store.listQuotes(), store.getContent()]);
+    const filtered = status ? quotes.filter((q) => q.status === status) : quotes;
+    const bytes = buildQuotesWorkbook(filtered, content.site, { statusFilter: status });
+    return xlsxResponse(c, bytes, exportFilename('yeu-cau-bao-gia', status));
+  });
+
+  admin.get('/export/quotes/:id', async (c) => {
+    const { store } = c.get('ctx');
+    const [quote, content] = await Promise.all([store.getQuote(c.req.param('id')), store.getContent()]);
+    if (!quote) return c.json({ error: GONE }, 404);
+    const bytes = buildQuoteWorkbook(quote, content.site);
+    return xlsxResponse(c, bytes, exportFilename('bao-gia', quote.name));
+  });
+
+  admin.get('/export/products', async (c) => {
+    const content = await c.get('ctx').store.getContent();
+    return xlsxResponse(c, buildProductsWorkbook(content.products, content.site), exportFilename('danh-sach-phu-kien'));
+  });
+
+  admin.get('/export/lines', async (c) => {
+    const content = await c.get('ctx').store.getContent();
+    return xlsxResponse(c, buildLinesWorkbook(content.lines, content.site), exportFilename('danh-sach-dong-ong'));
+  });
+
   admin.post('/upload', limitBody(MAX_IMAGE, 'Ảnh quá lớn. Chọn ảnh dưới 1,9 MB.'), async (c) => {
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const extension = imageExtension(bytes);
@@ -168,11 +226,16 @@ export function createApp(getContext) {
 
   app.route('/api/admin', admin);
 
-  app.notFound((c) =>
-    c.req.path.startsWith('/api/')
-      ? c.json({ error: 'Không có địa chỉ này.' }, 404)
-      : c.text('Không tìm thấy trang.', 404),
-  );
+  app.notFound(async (c) => {
+    const { path } = c.req;
+    if (path.startsWith('/api/')) return c.json({ error: 'Không có địa chỉ này.' }, 404);
+    if (path.length > 1 && path.endsWith('/')) {
+      // Một trang chỉ có một địa chỉ. Bỏ gạch thừa ở đầu để không chuyển hướng sang website khác.
+      return c.redirect(`/${path.replace(/^\/+|\/+$/g, '')}${new URL(c.req.url).search}`, 301);
+    }
+    if (!c.req.header('accept')?.includes('text/html')) return c.text('Không tìm thấy trang.', 404);
+    return c.html(renderPage(await c.get('ctx').store.getContent(), '/404'), 404);
+  });
 
   app.onError((error, c) => {
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);

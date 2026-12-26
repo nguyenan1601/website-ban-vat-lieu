@@ -54,6 +54,17 @@ Khi tên miền đã nằm trong cùng tài khoản Cloudflare, thêm vào `wran
 "routes": [{ "pattern": "tenmien.vn", "custom_domain": true }]
 ```
 
+## SEO
+
+Trang tự tạo tiêu đề, mô tả, địa chỉ chuẩn, ảnh chia sẻ, dữ liệu có cấu trúc, `/robots.txt` và `/sitemap.xml` từ nội dung trong trang quản trị. Tiêu đề và mô tả của trang chủ sửa ở **Thông tin cửa hàng → Hiển thị trên Google**.
+
+Khi đã có tên miền:
+
+1. Khai báo tên miền chính để Google không coi các địa chỉ phụ là trang trùng. Trên Cloudflare, thêm `"vars": { "SITE_URL": "https://tenmien.vn" }` vào `wrangler.jsonc`. Trên VPS, đặt `SITE_URL=https://tenmien.vn` trong `.env`.
+2. Thêm website vào [Google Search Console](https://search.google.com/search-console) rồi gửi `https://tenmien.vn/sitemap.xml`.
+
+Ảnh hiện khi chia sẻ lên Zalo, Facebook là `public/img/apec/chia-se.jpg` (1200 × 630). Trang sản phẩm dùng ảnh của chính sản phẩm.
+
 ## Chạy trên VPS bằng Docker
 
 VPS cần Docker kèm Docker Compose ([hướng dẫn cài](https://docs.docker.com/engine/install/)) và mở cổng 80, 443.
