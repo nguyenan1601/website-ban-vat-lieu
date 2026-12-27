@@ -38,10 +38,6 @@
   }
   .preferences { gap: 5px; }
 }
-@media (max-width: 410px) {
-  :lang(en) .project-controls { gap: 4px; }
-  :lang(en) .project-controls div { flex-direction: column; gap: 0; }
-}
 @media (max-width: 370px) {
   .preferences button { --size: 26px; }
   .bar .apec-logo { width: 18vw; }
@@ -50,14 +46,14 @@
 
 :root.dark {
   color-scheme: dark;
-  --page: #0d1a14; --surface: #1b3027; --tint: #13251d; --wash: #10302a;
-  --ink: #f1f7f2; --ink-soft: #c3d4c9; --muted: #a3b8ab;
-  --line: #31503f; --field-line: #7f9a8c;
-  --main: #0b5a3c; --deep: #1a4c3c; --deep-hover: #246450;
-  --action: #ffc83a; --action-strong: #ffd970;
-  --sun: #1c5566; --on-sun: #ffffff;
-  --pick: #66d99e; --pick-wash: #1a4a34;
-  --band: #74351f; --on-band: #ffece4;
+  --page: #081423; --surface: #172a42; --tint: #0e1d31; --wash: #10253d;
+  --ink: #f1f6ff; --ink-soft: #c4d4e9; --muted: #a3b7d1;
+  --line: #334b69; --field-line: #8098b7;
+  --main: #0b3465; --deep: #0c2b50; --deep-hover: #15477d;
+  --action: #ffb351; --action-strong: #ffc87b;
+  --sun: #153b64; --on-sun: #ffffff;
+  --pick: #83c1ff; --pick-wash: #173f6b;
+  --band: #112b4a; --on-band: var(--ink);
   --good: #6fdcae; --on-good: #0b2a20; --bad: #ff9d92;
   --lift: 0 14px 34px -18px #000a;
 }
@@ -65,8 +61,9 @@
 .dark .hero { --bg: var(--page) !important; }
 .dark .hero:has(.showcase) { --bg: var(--main) !important; --fg: var(--on-deep) !important; }
 .dark .contact { --bg: var(--deep) !important; }
+.dark .filters button[aria-pressed='true'] { background: var(--pick); color: var(--deep); }
 .dark .contact-menu:not([open]) summary { box-shadow: 0 0 0 3px var(--pick), 0 10px 26px -6px #000a; }
-.dark .apec-logo img { filter: contrast(.36) brightness(1.95) saturate(2); }
+.dark .apec-logo img, .footer-brand .apec-logo img { filter: contrast(.36) brightness(1.95) saturate(2); }
 @media (prefers-reduced-motion: reduce) {
   .preferences button::before, .preferences svg { transition: none; }
 }

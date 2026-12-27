@@ -98,6 +98,12 @@ const phrases = (title) =>
 
 const sizeHref = (view, category) => (view.groups.length > HOME_LIMIT ? `/phu-kien?loai=${encodeURIComponent(category)}` : '#phu-kien');
 
+const samples = [
+  ['cut', 'Cút 90°'],
+  ['chech', 'Chếch 120°'],
+  ['tranh', 'Ống tránh'],
+];
+
 function hero(view) {
   const { hero: h, site, lines, shop, products, groups } = view;
   const target = lines[0]?.id ?? (shop.visible && products.length ? 'phu-kien' : 'bao-gia');
@@ -112,31 +118,32 @@ function hero(view) {
         <h1${fit(h.title)}>${phrases(h.title)}</h1>
         <p class="lead">${h.text}</p>
         <div class="actions">
-          <a class="button button-fg" href="#${target}">${h.cta}</a>
+          <a class="button button-fg" href="#${target}">${h.cta}${icon('arrow-right')}</a>
           <a class="button button-line" href="${telHref(site.phone)}">${icon('phone-call')}${site.phone}</a>
         </div>
         ${lines.length > 0 && quickSizes}
       </div>
       ${lines.length ? html`<div class="stage stage-hero" data-stage="valve"></div>`
         : html`<div class="showcase" role="group" aria-label="Khám phá phụ kiện">
-          <div class="project-view">
-            <img src="/img/apec/cut.webp" alt="Cút 90°" fetchpriority="high" />
-            <img src="/img/apec/chech.webp" alt="Chếch 120°" hidden />
-            <img src="/img/apec/tranh.webp" alt="Ống tránh" hidden />
-            <canvas hidden aria-label="Mô hình minh họa. Kéo hoặc dùng phím mũi tên để xoay." tabindex="0"></canvas>
-          </div>
           <div class="viewer-tools" hidden>
             <span>3D minh họa · Kéo để xoay</span>
             <button type="button" data-photo>Xem ảnh thật</button>
           </div>
-          <div class="project-controls">
-            <button type="button" aria-label="Mẫu trước" data-slide="-1">${icon('caret-right')}</button>
-            <div aria-live="polite"><small>01 / 03</small><strong>Cút 90°</strong></div>
-            <button type="button" aria-label="Mẫu sau" data-slide="1">${icon('caret-right')}</button>
+          <div class="project-view">
+            ${samples.map(([file, name], index) => html`<img src="/img/apec/${file}.webp" alt="${name}"${index ? html` hidden` : html` fetchpriority="high"`} />`)}
+            <canvas hidden aria-label="Mô hình minh họa. Kéo hoặc dùng phím mũi tên để xoay." tabindex="0"></canvas>
           </div>
+          <fieldset class="project-controls">
+            <legend class="sr-only">Khám phá phụ kiện</legend>
+            ${samples.map(([file, name], index) => html`<label>
+              <input class="sr-only" type="radio" name="sample" value="${index}"${index === 0 && html` checked`} />
+              <img src="/img/apec/${file}-3d.webp" alt="" width="160" height="102" />
+              <span>${name}</span>
+            </label>`)}
+          </fieldset>
         </div>`}
+      ${!lines.length && quickSizes && bypass(quickSizes)}
     </div>
-    ${!lines.length && quickSizes && bypass(quickSizes)}
   </section>`;
 }
 
@@ -274,7 +281,7 @@ function shop(view, primary = false) {
       <ul class="shelf">
         ${(partial ? groups.slice(0, HOME_LIMIT) : groups).map(({ name, image, description, variants }) => html`<li class="item">
           ${photo(name, image)}
-          <h3><a data-detail href="/phu-kien/${variants[0].id}">${name}</a></h3>
+          <h3><a data-detail href="/phu-kien/${variants[0].id}">${name}${icon('arrow-right')}</a></h3>
           <p>${description}</p>
           <form class="buy" data-buy novalidate>
             <fieldset class="options">
@@ -336,6 +343,7 @@ function footer(site) {
         <a href="${telHref(site.phone)}">${ICONS.phone}Hotline ${site.phone}</a>
         ${site.zalo && html`<a href="https://zalo.me/${site.zalo}" rel="noopener">${ICONS.zalo}Zalo ${spacePhone(site.zalo)}</a>`}
         ${site.email && html`<a href="mailto:${site.email}">${ICONS.mail}${site.email}</a>`}
+        <a href="https://www.tiktok.com/@Phukienongdienpvc" rel="noopener">${ICONS.tiktok}TikTok @Phukienongdienpvc</a>
       </address>
       ${(site.address || site.hours) && html`<div class="footer-info">
         <h3>${site.address ? 'Văn phòng' : 'Giờ làm việc'}</h3>
@@ -348,7 +356,6 @@ function footer(site) {
     <div class="footer-base">
       <div class="wrap">
         <span>© ${site.name}</span>
-        <a href="https://www.tiktok.com/@Phukienongdienpvc" rel="noopener">${ICONS.tiktok}TikTok @Phukienongdienpvc</a>
         <a href="#dau-trang">Về đầu trang ${icon('arrow-circle-up')}</a>
       </div>
     </div>
@@ -559,6 +566,7 @@ export function renderPage(content, route = '/', id, origin = '') {
   <link rel="stylesheet" href="/css/site.css" />
   <link rel="stylesheet" href="/css/motion.css" />
   <link rel="stylesheet" href="/css/preferences.css" />
+  <link rel="stylesheet" href="/css/apec.css" />
   <script src="/js/intro.js"></script>
 </head>
 <body${!home && html` id="dau-trang" class="inner-page"`}>

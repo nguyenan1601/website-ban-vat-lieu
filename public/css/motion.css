@@ -59,7 +59,7 @@
 .flood i:first-child::before, .flood i:first-child::after { mask-position-x: 260px; }
 [tabindex='-1']:focus { outline: none; }
 
-.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #ffffff 0 14%, #ffe08a 44%, #ffc21a); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); filter: drop-shadow(0 4px 10px rgb(15 24 38 / .24)); }
+.cart-drop { position: fixed; left: -13px; top: -15px; z-index: 30; width: 26px; height: 30px; pointer-events: none; background: radial-gradient(circle at 34% 58%, #ffffff 0 14%, var(--action-strong) 44%, var(--action)); clip-path: path("M13 0C17 8 26 13 26 19A13 11 0 0 1 0 19C0 13 9 8 13 0Z"); filter: drop-shadow(0 4px 10px rgb(15 24 38 / .24)); }
 
 /* Câu trả lời và bảng giá mở ra như cuộn giấy */
 .motion :is(.faq details, .price-table)[open] > :not(summary) { animation: unroll .4s cubic-bezier(.2, .8, .2, 1); }

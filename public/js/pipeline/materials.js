@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.js';
 
 // Môi trường ánh sáng kiểu xưởng chụp: vài tấm đèn lớn trong phòng xám, tạo vệt sáng dài trên thân ống.
-export function studioEnvironment(renderer) {
+export function studioEnvironment(renderer, { stripLight = false } = {}) {
   const scene = new T.Scene();
   scene.background = new T.Color(0x8b959c);
   const panel = (w, h, x, y, z, strength) => {
@@ -17,6 +17,7 @@ export function studioEnvironment(renderer) {
   panel(9, 3, 0, 8, 2, 5);
   panel(2, 9, 8, 0, 3, 3);
   panel(14, 5, 0, -8, 1, 0.35);
+  if (stripLight) panel(15, 0.8, 0, 7, 5, 16);
   const pmrem = new T.PMREMGenerator(renderer);
   const target = pmrem.fromScene(scene, 0.02);
   pmrem.dispose();
