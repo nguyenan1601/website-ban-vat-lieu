@@ -1,3 +1,4 @@
+import { errorPage } from './errors.js';
 import { decimal, money, textColorOn } from './format.js';
 import { bypass, conduitShape } from './conduit.js';
 import { html, jsonBlock } from './html.js';
@@ -438,7 +439,7 @@ function productDetail(view, group, product) {
   </div></section>`}`;
 }
 
-const CRUMBS = { '/404': 'Không tìm thấy trang', '/phu-kien': 'Phụ kiện', '/thi-cong': 'Thi công', '/hoi-dap': 'Hỏi đáp', '/bao-gia': 'Báo giá' };
+const CRUMBS = { '/phu-kien': 'Phụ kiện', '/thi-cong': 'Thi công', '/hoi-dap': 'Hỏi đáp', '/bao-gia': 'Báo giá' };
 
 // Mỗi trang con có một kiểu uốn ống riêng, theo đúng các loại phụ kiện.
 const SHAPE_OF = { '/phu-kien': 'elbow', '/thi-cong': 'offset', '/hoi-dap': 'bend' };
@@ -460,19 +461,7 @@ function pageHead(page, route, id) {
 /** Nội dung và thông tin SEO của một trang con; undefined khi trang đang ẩn hoặc không có thật. */
 function innerPage(view, route, id, origin) {
   const { site, groups, shop: catalog, products, steps: work, faq: questions, contact: quote } = view;
-  if (route === '/404') {
-    return {
-      title: CRUMBS[route], description: site.seoDescription, hidden: true,
-      body: html`<section class="wrap missing">
-        <h1>Không tìm thấy trang này</h1>
-        <p class="lead">Địa chỉ có thể đã đổi hoặc sản phẩm không còn bán.</p>
-        <div class="actions">
-          ${catalog.visible && products.length > 0 && html`<a class="button button-main" href="/phu-kien">Xem phụ kiện</a>`}
-          <a class="button button-line" href="/">Về trang chủ</a>
-        </div>
-      </section>`,
-    };
-  }
+  if (route === '/loi' || route.startsWith('/loi/') || /^\/\d{3}$/.test(route)) return errorPage(route, catalog.visible && products.length);
   if (route === '/bao-gia') return { title: quote.title, description: clip(quote.text || quote.title) };
   if (route === '/thi-cong' && work.visible && work.items.length) {
     return {
@@ -581,10 +570,10 @@ export function renderPage(content, route = '/', id, origin = '') {
       ${steps(view)}
       ${faq(view)}
     ` : html`
-      ${pageHead(page, route, id)}
+      ${!page.hidden && pageHead(page, route, id)}
       ${page.body}
     `}
-    ${home || route === '/bao-gia' ? contact(view, !home) : quoteStrip(site)}
+    ${home || route === '/bao-gia' ? contact(view, !home) : !page.hidden && quoteStrip(site)}
   </main>
   ${!home && route !== '/bao-gia' && footer(site)}
   ${contactMenu(site)}

@@ -690,8 +690,40 @@ button.item-photo { position: relative; padding: 0; cursor: zoom-in; width: 100%
 .page-head :focus-visible { outline-color: currentColor; }
 .page-title { position: relative; z-index: 1; display: grid; align-content: center; width: 60%; padding-block: 12px clamp(32px, 3vw, 48px); }
 .page-head .shape { position: absolute; left: 64%; top: 0; width: max(560px, 40vw); height: 100%; opacity: .65; }
-.missing { padding-block: clamp(40px, 6vw, 90px) clamp(60px, 8vw, 120px); }
-.missing .lead { margin-top: 16px; color: var(--ink-soft); }
+.error-page {
+  color: white;
+  background:
+    linear-gradient(#ffffff09 1px, transparent 1px) center / 44px 44px,
+    linear-gradient(90deg, #ffffff09 1px, transparent 1px) center / 44px 44px,
+    radial-gradient(ellipse at 78% 48%, #195d9f, #0d3b70 46%, #061f40);
+}
+.error-layout {
+  display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 6%;
+  min-height: 58svh; padding-block: clamp(64px, 8vw, 120px);
+}
+.error-number { display: block; width: 100%; max-width: 540px; justify-self: center; }
+.error-label { color: var(--action-strong); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 18px; }
+.error-layout h1, .error-index h1 { --size: clamp(2.1rem, 4.5vw, 4.6rem); }
+.error-layout h1 { color: white; }
+.error-layout .lead { color: var(--on-deep-soft); margin-top: 18px; }
+.error-back { display: inline-block; margin-top: 22px; text-underline-offset: 4px; color: var(--on-deep-soft); }
+.error-page :focus-visible { outline-color: var(--gold); }
+.error-index { padding-block: clamp(36px, 5vw, 80px); }
+.error-index ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 6%; list-style: none; padding: 0; margin: 32px 0 0; }
+.error-index a {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
+  padding-block: 18px; border-bottom: 1px solid var(--line); text-decoration: none; font-weight: 600;
+}
+.error-index b { font: 780 1.6rem var(--font-display); }
+.error-index b, .error-index a:is(:hover, :focus-visible) { color: var(--pick); }
+@media (max-width: 760px) {
+  .error-layout { grid-template-columns: 1fr; gap: 32px; padding-block: 40px 52px; text-align: center; }
+  .error-number { grid-row: 1; width: min(76%, 320px); }
+  .error-layout .lead { margin-inline: auto; }
+  .error-layout .actions { justify-content: center; }
+  .error-index ul { grid-template-columns: 1fr; }
+}
+
 .crumbs { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 14px; color: var(--on-soft); font-size: .92rem; }
 .crumbs a { text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; text-underline-offset: 4px; }

@@ -1,3 +1,5 @@
+import seed from '../seed/content.json' with { type: 'json' };
+import { errors } from './render/errors.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { checkLogin, endSession, hashPassword, hasSession, sha256, startSession } from './auth.js';
@@ -66,6 +68,18 @@ export function createApp(getContext) {
     if (siteUrl && URL.canParse(siteUrl)) return new URL(siteUrl).origin;
     return `${secure ? 'https' : 'http'}://${c.req.header('host') ?? new URL(c.req.url).host}`;
   };
+
+  function errorResponse(c, code, content, preview = false) {
+    c.header('Cache-Control', 'no-store');
+    return c.html(renderPage(content, preview ? `/loi/${code}` : `/${code}`), code);
+  }
+
+  app.get('/loi', async (c) => c.html(renderPage(await c.get('ctx').store.getContent(), '/loi')));
+  app.get('/loi/:code', async (c) => {
+    const code = c.req.param('code');
+    if (!Object.hasOwn(errors, code)) return c.notFound();
+    return errorResponse(c, Number(code), await c.get('ctx').store.getContent(), true);
+  });
 
   app.get('/robots.txt', (c) => c.text(robots(originOf(c))));
   app.get('/sitemap.xml', async (c) =>
@@ -234,10 +248,16 @@ export function createApp(getContext) {
       return c.redirect(`/${path.replace(/^\/+|\/+$/g, '')}${new URL(c.req.url).search}`, 301);
     }
     if (!c.req.header('accept')?.includes('text/html')) return c.text('Không tìm thấy trang.', 404);
-    return c.html(renderPage(await c.get('ctx').store.getContent(), '/404'), 404);
+    return errorResponse(c, 404, await c.get('ctx').store.getContent());
   });
 
   app.onError((error, c) => {
+    if (c.req.method === 'GET' && !c.req.path.startsWith('/api/') && c.req.header('accept')?.includes('text/html')) {
+      // Không truy vấn lại kho nội dung khi chính truy vấn đó có thể đã lỗi.
+      console.error(error);
+      const status = error instanceof ValidationError ? 400 : error.status;
+      return errorResponse(c, Object.hasOwn(errors, status) ? Number(status) : 500, normalizeContent(seed));
+    }
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     console.error(error);
     return c.json({ error: 'Máy chủ gặp lỗi. Thử lại sau ít phút.' }, 500);

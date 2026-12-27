@@ -259,6 +259,35 @@ test('SEO: trang không có thật trả về 404 kèm đường đi tiếp, d�
   assert.match((await get('/img/khong-co.png', { accept: 'image/*' })).headers.get('content-type'), /text\/plain/);
 });
 
+test('trang xem trước mã lỗi trả đúng HTTP và không xuất hiện trong sitemap', async () => {
+  const index = await (await get('/loi')).text();
+  for (const code of [400, 401, 403, 404, 408, 429, 500, 502, 503, 504]) {
+    assert.ok(index.includes(`href="/loi/${code}"`));
+    const response = await get(`/loi/${code}`);
+    assert.equal(response.status, code);
+    const page = await response.text();
+    assert.match(page, /name="robots" content="noindex"/);
+    assert.ok(page.includes(`<title>${code} ·`));
+    assert.match(page, /href="\/"/);
+  }
+  assert.equal((await get('/loi/999')).status, 404);
+  assert.doesNotMatch(await (await get('/sitemap.xml')).text(), /\/loi/);
+  const api = await get('/api/khong-co');
+  assert.equal(api.status, 404);
+  assert.match(api.headers.get('content-type'), /application\/json/);
+});
+
+test('lỗi kho dữ liệu vẫn hiển thị trang 500 và không lộ chi tiết lỗi', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(store, 'getContent', async () => { throw new Error('private details'); });
+  const response = await get('/');
+  assert.equal(response.status, 500);
+  const page = await response.text();
+  assert.match(page, /<title>500 ·/);
+  assert.doesNotMatch(page, /private details/);
+  assert.equal(store.getContent.mock.callCount(), 1);
+});
+
 test('trang đã ẩn và mã không tồn tại trả về 404', async () => {
   const content = await store.getContent();
   content.products.find(p => p.id === 'ap01-25').visible = false;

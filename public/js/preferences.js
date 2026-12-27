@@ -1,4 +1,25 @@
 const english = {
+  "Mã lỗi": "Error",
+  "Các trang mã lỗi": "Error pages",
+  "Tải lại trang": "Reload page",
+  "Yêu cầu không hợp lệ": "Invalid request",
+  "Kiểm tra lại địa chỉ trang hoặc mở một liên kết khác.": "Check the page address or open a different link.",
+  "Bạn cần đăng nhập": "Sign-in required",
+  "Vui lòng đăng nhập bằng tài khoản được cấp để xem trang này.": "Sign in with an authorized account to view this page.",
+  "Bạn không có quyền truy cập": "Access denied",
+  "Nếu bạn cần xem trang này, hãy liên hệ với người quản lý website.": "Contact the website administrator if you need access to this page.",
+  "Yêu cầu đã hết thời gian chờ": "Request timed out",
+  "Kiểm tra kết nối mạng rồi tải lại trang.": "Check your connection and reload the page.",
+  "Quá nhiều yêu cầu": "Too many requests",
+  "Bạn vừa gửi nhiều yêu cầu liên tiếp. Vui lòng chờ một lát rồi thử lại.": "Please wait a moment before trying again.",
+  "Máy chủ gặp lỗi": "Server error",
+  "APEC chưa thể hiển thị trang này. Vui lòng thử lại sau ít phút.": "APEC could not display this page. Please try again in a few minutes.",
+  "Lỗi kết nối máy chủ": "Bad gateway",
+  "Máy chủ nhận được phản hồi không hợp lệ từ dịch vụ phía sau. Vui lòng thử lại sau.": "An upstream service returned an invalid response. Please try again later.",
+  "Dịch vụ tạm gián đoạn": "Service unavailable",
+  "Website đang bảo trì hoặc quá tải. Vui lòng quay lại sau ít phút.": "The website is under maintenance or busy. Please check back in a few minutes.",
+  "Máy chủ phản hồi quá chậm": "Gateway timeout",
+  "Một dịch vụ liên quan chưa phản hồi kịp. Vui lòng thử tải lại trang.": "An upstream service took too long to respond. Please reload this page.",
   "Đường dẫn": "Breadcrumb",
   "Không tìm thấy trang": "Page not found",
   "Không tìm thấy trang này": "Page not found",
@@ -129,6 +150,7 @@ const root = document.documentElement;
 export const isEnglish = () => root.lang === 'en';
 
 function translate(value) {
+  if (/^\d{3} · /.test(value)) return value.slice(0, 6) + translate(value.slice(6));
   if (value.includes(' | ') && !Object.hasOwn(english, value)) return value.split(' | ').map(translate).join(' | ');
   if (Object.hasOwn(english, value)) return english[value];
   const sized = value.match(/^(.+?) (D\d+(?:, D\d+)*(?: \S+\/\S+)?)$/);
