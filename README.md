@@ -25,6 +25,10 @@ Lần chạy đầu, mật khẩu quản trị được in ra màn hình một l
 
 `npm test` để chạy kiểm thử.
 
+### Mẫu báo giá APEC
+
+Khi cài đặt lần đầu, npm sao chép `src/apec-template.example.json` thành `src/apec-template.json` nếu chưa có tệp này. Mẫu công khai đã bỏ thông tin chuyển khoản. Trước khi triển khai từ máy mới, khôi phục `src/apec-template.json` từ bản sao riêng để dùng mẫu đầy đủ. Git bỏ qua tệp riêng này và thư mục `assets/` chứa tư liệu gốc. Thư viện trên web dùng các tệp trong `public/gallery/`.
+
 ## Triển khai lên Cloudflare
 
 ```sh

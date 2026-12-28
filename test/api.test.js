@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { createApp } from '../src/app.js';
+import worker from '../src/worker.js';
 import { openDatabase } from '../src/node/sqlite.js';
 import { createStore } from '../src/store.js';
 
@@ -323,10 +324,10 @@ test('nút Liên hệ ghim ở góc có trên mọi trang, không còn trong tha
 test('nút Liên hệ xổ ra đủ thông tin và bỏ mục để trống', async () => {
   const panel = async () => (await (await send('/', { method: 'GET' })).text()).match(/<ul class="contact-panel">[\s\S]*?<\/ul>/)[0];
   const full = await panel();
-  for (const href of ['tel:0911198665', 'https://zalo.me/0911198666', 'mailto:anphucuong@gmail.com', 'https://www.google.com/maps/search/?api=1&amp;query=']) {
+  for (const href of ['tel:0911198665', 'https://zalo.me/0911198665', 'mailto:anphucuong@gmail.com', 'https://www.google.com/maps/search/?api=1&amp;query=']) {
     assert.ok(full.includes(`href="${href}`), href);
   }
-  assert.match(full, /Nhắn Zalo<\/b>0911 198 666/);
+  assert.match(full, /Nhắn Zalo<\/b>0911 198 665/);
   assert.match(full, /13:30 – 17:30/);
 
   const content = await store.getContent();
@@ -344,6 +345,26 @@ test('mọi API quản trị đều đòi đăng nhập', async () => {
     const response = await send(`/api/admin${path}`, { method, body: method === 'GET' ? undefined : {} });
     assert.equal(response.status, 401, `${method} ${path}`);
   }
+});
+
+test('Worker không có mật khẩu dự phòng và chỉ dùng Secret đến khi quản trị đổi mật khẩu', async () => {
+  const env = { DB: openDatabase(':memory:', schema) };
+  const request = (path, body, cookie = '') => worker.request('https://shop.test/api/admin/' + path, {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(body),
+  }, env);
+  const signIn = password => request('login', { username: 'admin', password });
+  const unset = await signIn(PASSWORD);
+  assert.equal(unset.status, 400);
+  assert.equal(unset.headers.get('set-cookie'), null);
+  env.ADMIN_PASSWORD = PASSWORD;
+  const initial = await signIn(PASSWORD);
+  assert.equal(initial.status, 200);
+  const next = crypto.randomUUID();
+  const changed = await request('password', { current: PASSWORD, next }, initial.headers.get('set-cookie').split(';')[0]);
+  assert.equal(changed.status, 200);
+  assert.equal((await signIn(PASSWORD)).status, 401);
+  delete env.ADMIN_PASSWORD;
+  assert.equal((await signIn(next)).status, 200);
 });
 
 test('đăng nhập đúng nhận cookie an toàn, sai bị từ chối', async () => {

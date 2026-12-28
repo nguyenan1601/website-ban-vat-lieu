@@ -5,9 +5,9 @@
     "seoTitle": "APEC Technology | Phụ kiện ống luồn dây điện PVC tại Hải Phòng",
     "seoDescription": "Phụ kiện PVC lắp ghép cho nhà dân dụng và tòa nhà cao tầng. Xem cút 90°, chếch 120°, ống tránh và vai bò vượt dầm của APEC Technology.",
     "phone": "0911 198 665",
-    "zalo": "0911198666",
+    "zalo": "0911198665",
     "email": "anphucuong@gmail.com",
-    "address": "Số 14/568 đường An Đồng, phường An Hải, TP. Hải Phòng, Việt Nam",
+    "address": "Số 14/568 đường Tôn Đức Thắng, phường An Hải, TP. Hải Phòng, Việt Nam",
     "hours": "7:30 – 11:30 và 13:30 – 17:30",
     "notice": ""
   },
@@ -59,7 +59,7 @@
       "category": "D20",
       "description": "AP02/20 · Có đầu nong. Chuyển hướng ống theo góc xiên.",
       "unit": "cái",
-      "price": 5360,
+      "price": 5361,
       "image": "/img/apec/chech.webp",
       "visible": true
     },
@@ -79,7 +79,7 @@
       "category": "D32",
       "description": "AP02/32 · Có đầu nong. Chuyển hướng ống theo góc xiên.",
       "unit": "cái",
-      "price": 14950,
+      "price": 14951,
       "image": "/img/apec/chech.webp",
       "visible": true
     },
@@ -139,7 +139,7 @@
         "image": "/img/apec/goc.webp"
       },
       {
-        "title": "Đi ống trên sàn",
+        "title": "Đi ống âm sàn",
         "text": "Đưa ống từ mặt sàn đến các vị trí chờ trên tường.",
         "image": "/img/apec/san.webp"
       }

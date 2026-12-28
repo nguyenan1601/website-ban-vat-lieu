@@ -262,11 +262,31 @@ export function startShop(data) {
     refresh();
   }
 
-  const dialog = document.querySelector('.photo-dialog');
+  const clip = document.querySelector('.clip-dialog');
+  if (clip) {
+    const video = clip.querySelector('video');
+    for (const button of document.querySelectorAll('[data-video]')) {
+      button.addEventListener('click', () => {
+        clip.querySelector('p').textContent = button.querySelector('.clip-title').textContent;
+        video.poster = button.querySelector('img').src;
+        video.src = button.dataset.video;
+        clip.showModal();
+        video.play().catch(() => {}); // Có thể phát thủ công khi trình duyệt chặn tự phát.
+      });
+    }
+    clip.addEventListener('click', event => { if (event.target === clip) clip.close(); });
+    clip.addEventListener('close', () => {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    });
+  }
+
+  const dialog = document.querySelector('dialog[aria-labelledby="photo-caption"]');
   for (const button of document.querySelectorAll('.site-photo, button.item-photo')) {
     button.addEventListener('click', () => {
       const photo = button.querySelector('img');
-      dialog.querySelector('img').src = photo.src;
+      dialog.querySelector('img').src = button.dataset.full || photo.src;
       dialog.querySelector('p').textContent = photo.alt;
       dialog.showModal();
     });

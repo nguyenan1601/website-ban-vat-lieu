@@ -532,13 +532,48 @@ html[data-theme='dark'] .savebar .message.bad { color: #ffb4aa; }
 html[data-theme='dark'] .savebar .message.good { color: #b5f4dc; }
 
 /* Xem trước */
+dialog.apec {
+  width: min(1080px, 96vw); max-height: 94dvh; padding: clamp(14px, 2vw, 22px);
+  background: var(--float); color: var(--ink); border: 1px solid var(--glass-rim); border-radius: 20px;
+}
+.apec form { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.apec-sheet { container-type: inline-size; min-width: 900px; background: white; color: black; }
+.apec-head, .apec-foot { position: relative; overflow: hidden; }
+.apec-head { aspect-ratio: 744 / 188; }
+.apec-foot { aspect-ratio: 744 / 117; }
+.apec-sheet img { display: block; width: 100%; position: absolute; }
+.apec-foot img { bottom: 0; }
+.apec-line {
+  display: grid; grid-template-columns: 30fr 296fr 57.5fr 53.5fr 68fr 99fr 111fr;
+  margin-inline: 1.7%; border-inline: 3px double black; border-top: 1px solid;
+  font: 1.61cqw/1.25 'Times New Roman', serif;
+}
+.apec-line > div { display: grid; align-items: center; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.apec-line > div + div { border-left: 1px solid; }
+.apec-line > div:nth-child(2) { text-align: left; padding: 2px 4px; }
+.apec-line output { text-align: right; padding-right: 5px; }
+.apec-line:has(+ .apec-foot) { border-bottom: 3px double; min-height: 3cqw; font-weight: bold; }
+dialog.apec .apec-sheet input {
+  width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 0 .35cqw; border: none; border-radius: 0;
+  font: 1.61cqw/1.2 'Times New Roman', serif; color: black; text-align: right; color-scheme: light;
+  appearance: textfield; background: #edf6ff;
+}
+dialog.apec .apec-head input { position: absolute; height: 7.72%; }
+dialog.apec .apec-line input { min-height: 2.25cqw; }
+dialog.apec .apec-line input:required:invalid { background: #ffe3ce; }
+.apec .scroll { max-height: 68dvh; }
+.apec-sheet input::-webkit-inner-spin-button { appearance: none; }
+dialog.apec .apec-sheet input[aria-label="Khách hàng"] { text-align: left; font-weight: bold; }
+dialog.apec .apec-sheet input:focus { outline: 2px solid #2572bb; background: white; z-index: 1; }
+.apec strong { margin-right: auto; }
+.apec [role=alert]:empty { display: none; }
 dialog.preview {
   width: min(1400px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px));
   max-width: none; max-height: none; padding: 0; overflow: hidden;
   border: 1px solid var(--glass-rim); border-radius: 24px;
   background: var(--float); color: var(--ink); box-shadow: var(--shadow-float);
 }
-dialog.preview::backdrop { background: rgba(12, 16, 23, .58); backdrop-filter: blur(6px); }
+dialog.apec::backdrop, dialog.preview::backdrop { background: rgba(12, 16, 23, .58); backdrop-filter: blur(6px); }
 .preview .frame { display: grid; grid-template-rows: auto 1fr; height: 100%; }
 .preview .row { padding: 10px 16px; background: var(--surface-2); color: var(--ink-soft); border-bottom: 1px solid var(--hairline); font-size: 13px; font-weight: 600; }
 .preview .button { color: var(--ink); }

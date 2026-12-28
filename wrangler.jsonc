@@ -3,6 +3,7 @@
   "name": "website-ban-vat-lieu",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  "secrets": { "required": ["ADMIN_PASSWORD"] },
   "assets": { "directory": "./public" },
   "observability": { "enabled": true },
   "d1_databases": [

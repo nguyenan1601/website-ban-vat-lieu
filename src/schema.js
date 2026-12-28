@@ -195,7 +195,7 @@ export function normalizeQuote(input, content) {
       const product = content.products.find((p) => p.id === raw.id && p.visible);
       if (!product) continue;
       const qty = Math.round(number(raw.qty, 'Số lượng', { min: 1, max: 1e6 }));
-      items.push({ label: fullName(product), quantity: `${qty} ${product.unit}`, total: qty * product.price });
+      items.push({ productId: product.id, label: fullName(product), quantity: `${qty} ${product.unit}`, total: qty * product.price });
     }
   }
 

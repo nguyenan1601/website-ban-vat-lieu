@@ -61,6 +61,57 @@ async function login() {
   return response.headers.get('set-cookie').split(';')[0];
 }
 
+test('mẫu APEC chỉ dành cho quản trị, đúng 9 đơn giá, công thức và tổng trước VAT', async () => {
+  const rows = [5360, 5361, 5700, 7500, 7500, 8100, 14950, 14951, 16000]
+    .map((price, i) => ({ name: 'Phụ kiện ' + i, unit: 'Cái', price, quantity: i === 1 ? 2 : i === 7 ? 3 : 0 }));
+  const body = { customer: 'An & Co', reference: 'BG-01', date: '2026-12-28', rows };
+  const url = '/api/admin/export/apec';
+  assert.equal((await send(url, { method: 'POST', body })).status, 401);
+  const headers = { cookie: await login() };
+  const products = (await (await send('/api/admin/content', { headers })).json()).products;
+  const response = await send(url, { method: 'POST', headers, body });
+  assert.equal(response.status, 200);
+  const files = unzipStore(new Uint8Array(await response.arrayBuffer()));
+  assert.ok(files.has('xl/media/image1.png'));
+  assert.doesNotMatch(files.get('xl/styles.xml'), /style="hair"/);
+  assert.match(files.get('xl/styles.xml'), /style="double"/);
+  const sheet = files.get('xl/worksheets/sheet2.xml');
+  assert.match(sheet, /An &amp; Co/);
+  assert.ok(sheet.includes('28/12/2026'));
+  assert.ok(sheet.includes('BG-01'));
+  rows.forEach(({ price, quantity }, i) => {
+    const n = i + 12;
+    const id = `ap0${i % 3 + 1}-${[20, 25, 32][Math.floor(i / 3)]}`;
+    assert.equal(products.find(p => p.id === id).price, price);
+    assert.match(sheet, new RegExp(`r="F${n}"[^>]*><v>${price}</v>`));
+    assert.ok(sheet.includes(`E${n}*F${n}</f><v>${quantity * price}</v>`));
+  });
+  assert.ok(sheet.includes('SUM(G12:G20)</f><v>55575</v>'));
+  rows[2].quantity = -1;
+  assert.equal((await send(url, { method: 'POST', headers, body })).status, 400);
+});
+
+test('mẫu APEC co giãn theo số sản phẩm, giữ công thức và yêu cầu giá khi có số lượng', async () => {
+  const headers = { cookie: await login() };
+  const post = rows => send('/api/admin/export/apec', {
+    method: 'POST', headers, body: { customer: 'An', reference: '', date: '2026-12-28', rows },
+  });
+  const product = { name: 'Ống & phụ kiện', unit: 'bộ', quantity: 2, price: 12000 };
+  for (const count of [1, 12, 100]) {
+    const result = await post(Array(count).fill(product));
+    assert.equal(result.status, 200);
+    const xml = unzipStore(new Uint8Array(await result.arrayBuffer())).get('xl/worksheets/sheet2.xml');
+    const last = count + 11;
+    assert.equal(xml.match(/Ống &amp; phụ kiện/g).length, count);
+    assert.ok(xml.includes(`E${last}*F${last}</f><v>24000</v>`));
+    assert.ok(xml.includes(`SUM(G12:G${last})</f><v>${count * 24000}</v>`));
+    assert.ok(xml.includes(`ref="A${last + 4}:I${last + 4}"`));
+    assert.equal(xml.match(/<mergeCell /g).length, 17 + 2 * count);
+  }
+  assert.equal((await post([{ ...product, price: 0 }])).status, 400);
+  assert.equal((await post([{ ...product, price: 0, quantity: 0 }])).status, 200);
+});
+
 const testLine = {
   id: 'pvc-u',
   name: 'Ống PVC-U',

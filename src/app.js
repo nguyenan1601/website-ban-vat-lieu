@@ -1,5 +1,6 @@
 import seed from '../seed/content.json' with { type: 'json' };
 import { errors } from './render/errors.js';
+import { apecPreview, apecWorkbook, buildApecQuote } from './apec-quote.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { checkLogin, endSession, hashPassword, hasSession, sha256, startSession } from './auth.js';
@@ -187,6 +188,13 @@ export function createApp(getContext) {
       'Content-Type': XLSX_MIME,
       'Content-Disposition': `attachment; filename="${filename}"`,
     });
+
+  admin.get('/export/apec', c => xlsxResponse(c, apecWorkbook(), 'bang-bao-phu-kien-ong-pvc.xlsx'));
+  admin.get('/export/apec/preview', c => c.body(apecPreview(), 200, { 'Content-Type': 'image/png' }));
+  admin.post('/export/apec', limitBody(640_000, 'Phiếu báo giá quá dài.'), async (c) => {
+    const form = await readJson(c);
+    return xlsxResponse(c, buildApecQuote(form), exportFilename('bao-gia-apec', form.customer));
+  });
 
   admin.get('/export/quotes', async (c) => {
     const { store } = c.get('ctx');

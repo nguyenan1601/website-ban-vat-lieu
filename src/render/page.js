@@ -61,7 +61,7 @@ function header({ site, lines, steps, faq, shop, products }, route) {
         ${link('/', 'Trang chủ')}
         ${lines.length > 2 ? html`<a href="/#${lines[0].id}">Dòng ống</a>` : lines.map((l) => html`<a href="/#${l.id}">${l.name}</a>`)}
         ${shop.visible && products.length > 0 && link('/phu-kien', 'Phụ kiện')}
-        ${steps.visible && steps.items.length > 0 && link('/thi-cong', 'Thi công')}
+        ${steps.visible && steps.items.length > 0 && link('/thi-cong', 'Hình ảnh')}
         ${faq.visible && faq.items.length > 0 && link('/hoi-dap', 'Hỏi đáp')}
       </nav>
       <div class="preferences">
@@ -306,16 +306,81 @@ const sitePhoto = (i, eager = false) => html`<button class="site-photo" type="bu
           ${icon('magnifying-glass-plus')}
         </button>`;
 
+const projectPhotos = [
+  [4, 'Đi ống dưới mái thép'],
+  [10, 'Chia nhánh trên trần'],
+  [14, 'Vượt dầm bê tông'],
+  [8, 'Đi ống trong phòng'],
+  [5, 'Chuyển hướng ở góc trần'],
+  [3, 'Tuyến ống dưới khung thép'],
+  [12, 'Ống tránh qua dầm'],
+  [15, 'Các tuyến ống song song'],
+  [13, 'Cụm ống chuyển hướng'],
+  [1, 'Đi ống sát dầm'],
+  [2, 'Đổi cao độ tuyến ống'],
+  [6, 'Rẽ nhánh ở góc tường'],
+  [7, 'Ống từ trần xuống tường'],
+];
+
+const projectVideos = [
+  [14, 'Lắp ghép và uốn thủ công', '1:03'],
+  [13, 'Cút và chếch tại công trình', '0:32'],
+  [1, 'Thao tác lắp ghép', '1:14'],
+  [2, 'Các góc nối ống', '0:41'],
+  [5, 'Cách bố trí ống qua dầm', '0:43'],
+  [6, 'Đi ống dọc tường', '0:13'],
+  [10, 'Giới thiệu phụ kiện APEC', '1:18'],
+  [11, 'Thi công cùng APEC', '0:55'],
+  [12, 'Phụ kiện tại công trường', '0:41'],
+  [9, 'Bản tin phụ kiện ống điện', '0:26'],
+  [3, 'Góc uốn trên trần', '0:16'],
+  [4, 'Ống tránh lắp song song', '0:07'],
+  [7, 'Chi tiết góc nối', '0:12'],
+  [8, 'Bộ ống tránh', '0:10'],
+];
+
+function projectGallery() {
+  return html`<div class="wrap project-gallery">
+    <section id="video">
+      <h2>Video thi công</h2>
+      <ul class="gallery-grid clips">
+        ${projectVideos.map(([id, title, duration]) => html`<li>
+          <button type="button" data-video="/gallery/video-${id}.mp4" aria-haspopup="dialog">
+            <img loading="lazy" src="/gallery/poster-${id}.webp" alt="" />
+            <span class="clip-time">${duration}</span><span class="clip-title">${title}</span>
+          </button>
+        </li>`)}
+      </ul>
+    </section>
+    <section id="anh-cong-trinh">
+      <h2>Ảnh công trình</h2>
+      <ul class="gallery-grid photos">
+        ${projectPhotos.map(([id, title]) => html`<li>
+          <button class="site-photo" type="button" data-full="/gallery/photo-${id}.webp" aria-label="Phóng to ảnh ${title}">
+            <img loading="lazy" src="/gallery/thumb-${id}.webp" alt="${title}" />${icon('magnifying-glass-plus')}
+          </button>
+        </li>`)}
+      </ul>
+    </section>
+    <dialog class="photo-dialog clip-dialog" aria-labelledby="clip-caption">
+      <form method="dialog"><button aria-label="Đóng video">×</button></form>
+      <video controls playsinline></video><p id="clip-caption"></p>
+    </dialog>
+  </div>`;
+}
+
 function steps({ steps: s, lines }, primary = false) {
   if (!s.visible || !s.items.length) return '';
   return html`<section class="steps" id="thi-cong">
-    ${primary ? html`<h2 class="sr-only">Ảnh công trình</h2>` : s.title && html`<div class="wrap">${heading(s.title)}</div>`}
+    ${primary ? html`<nav class="wrap gallery-links"><a href="#video">Video thi công</a><a href="#anh-cong-trinh">Ảnh công trình</a></nav>`
+      : html`<div class="wrap gallery-links">${s.title && heading(s.title)}<a href="/thi-cong">Xem ảnh và video${icon('arrow-right')}</a></div>`}
     ${lines.length > 0 && html`<div class="stage stage-rail" data-stage="rail"></div>`}
     <ul class="step-list">
       ${s.items.map((i, index) => html`<li data-step>
         ${i.image && sitePhoto(i, primary && index === 0)}
         <div><h3>${i.title}</h3><p>${i.text}</p></div></li>`)}
     </ul>
+    ${primary && projectGallery()}
   </section>`;
 }
 

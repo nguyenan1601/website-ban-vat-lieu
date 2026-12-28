@@ -45,10 +45,12 @@ async function api(path, { method = 'GET', body, raw } = {}) {
   return data;
 }
 
-async function downloadExcel(path, fallbackName) {
+async function downloadExcel(path, fallbackName, body) {
   let response;
   try {
-    response = await fetch(`/api/admin${path}`);
+    response = await fetch(`/api/admin${path}`, body && {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
   } catch {
     throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
   }
@@ -236,6 +238,121 @@ function imageField(product) {
 // ---------- Các trang ----------
 const STATUS = { new: 'Mới', contacted: 'Đã gọi', done: 'Xong' };
 
+function openApecQuote(quote) {
+  const dialog = h('dialog', { className: 'apec', 'aria-label': 'Báo giá APEC', onclose: () => dialog.remove() });
+  const customer = h('input', { required: true, maxLength: 150, value: quote?.name || 'Quý khách hàng' });
+  const date = h('input', { type: 'date', required: true, value: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()) });
+  const reference = h('input', { maxLength: 32, placeholder: 'XHB.../…', value: quote?.id?.slice(0, 8) || '' });
+  const total = h('strong', { 'aria-live': 'polite' });
+  const error = h('p', { role: 'alert' });
+  const submit = h('button', { type: 'submit', className: 'button' }, glyph('download'), 'Tải Excel');
+  const order = [20, 25, 32].flatMap(size => [1, 2, 3].map(n => `ap0${n}-${size}`));
+  const products = state.saved.products.filter(p => p.visible).map(p => {
+    const size = p.category.match(/^[dø]\s*(\d+)$/i);
+    const label = size && !/[dø]\s*\d+$/i.test(p.name) ? `${p.name} D${size[1]}` : p.name;
+    const index = order.indexOf(p.id);
+    return { id: p.id, label, unit: p.unit, price: p.price, quantity: 0, rank: index < 0 ? order.length : index };
+  }).sort((a, b) => a.rank - b.rank);
+  const missing = [];
+  for (const item of quote?.items || []) {
+    const match = item.quantity.match(/^(\d+) (.+)$/);
+    if (!match || !item.productId && item.quantity.includes(' m (')) {
+      missing.push(item.label);
+      continue;
+    }
+    const qty = Number(match[1]);
+    let row = products.find(p => item.productId ? p.id === item.productId : p.label === item.label);
+    if (!row) {
+      row = { id: item.productId, quantity: 0 };
+      products.push(row);
+    }
+    // Dùng tên, đơn vị và đơn giá đã chốt khi khách gửi yêu cầu.
+    row.label = item.label;
+    row.unit = match[2];
+    row.quantity += qty;
+    row.price = item.total / qty;
+  }
+  const rows = products.map(({ id, label, unit, quantity, price }) => {
+    const name = order.includes(id) ? label.replace(/^(Cút 90|Chếch 120)° D/, '$1 độ có đầu nong D')
+      .replace(/^Ống tránh D/, 'Ống tránh có đầu nong D') : label;
+    const number = (title, value, min, max) => h('input', {
+      type: 'number', inputMode: 'numeric', 'aria-label': `${title} ${label}`, value: value || '', min, max,
+    });
+    return { name, unit: unit === 'cái' ? 'Cái' : unit, quantity: number('Số lượng', quantity, 0, 1e6),
+      price: number('Đơn giá', price, 1, 1e10), amount: h('output'),
+      note: h('input', { maxLength: 80, 'aria-label': `Ghi chú ${label}` }) };
+  });
+  // Tọa độ theo bản in Excel của sheet BG, kích thước 744 × 470 điểm.
+  const sheet = h('div', { className: 'apec-sheet' });
+  const preview = h('img', { src: '/api/admin/export/apec/preview', alt: 'Bảng báo giá phụ kiện APEC',
+    onerror: () => { error.textContent = 'Không tải được mẫu. Hãy mở lại phiếu.'; submit.disabled = true; } });
+  // Giữ đầu và cuối bản in, thay phần thân bằng các dòng phụ kiện đã lưu.
+  const head = h('div', { className: 'apec-head' }, preview);
+  const foot = h('div', { className: 'apec-foot' }, preview.cloneNode());
+  function place(node, x, y, width, label) {
+    node.setAttribute('aria-label', label);
+    Object.assign(node.style, { left: x / 744 * 100 + '%', top: y / 188 * 100 + '%', width: width / 744 * 100 + '%' });
+    head.append(node);
+  }
+  place(date, 597, 40, 132, 'Ngày báo giá');
+  place(reference, 598, 55, 131, 'Số phiếu');
+  place(customer, 155, 85.5, 463, 'Khách hàng');
+  const sumCell = h('output');
+  const line = (...values) => h('div', { className: 'apec-line' }, values.map(v => h('div', {}, v)));
+  sheet.append(head, ...rows.map((r, i) => line(i + 1, r.name, r.unit, r.quantity, r.price, r.amount, r.note)),
+    line('III', 'Tổng cộng', '', '', '', sumCell, ''), foot);
+  function recalculate() {
+    let sum = 0;
+    let unpriced = 0;
+    for (const row of rows) {
+      const qty = Number(row.quantity.value);
+      const amount = qty * Number(row.price.value);
+      row.price.required = qty > 0;
+      if (qty && !amount) unpriced++;
+      row.amount.textContent = amount ? amount.toLocaleString('en-US') : qty ? 'Chưa có giá' : '-';
+      sum += amount;
+    }
+    sumCell.textContent = unpriced ? 'Thiếu giá' : sum.toLocaleString('en-US');
+    total.textContent = unpriced ? `Cần nhập đơn giá cho ${unpriced} dòng` : `Tổng chưa VAT · ${money(sum)}`;
+    if (!rows.length) {
+      error.textContent = 'Chưa có phụ kiện đang hiển thị. Hãy thêm sản phẩm và lưu trước khi xuất.';
+      submit.disabled = true;
+    }
+  }
+  recalculate();
+  const form = h('form', {
+    oninput: recalculate,
+    onsubmit: async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      try {
+        await downloadExcel('/export/apec', 'bao-gia-apec.xlsx', {
+          customer: customer.value, date: date.value, reference: reference.value,
+          rows: rows.map(r => ({ name: r.name, unit: r.unit, quantity: Number(r.quantity.value), price: Number(r.price.value), note: r.note.value })),
+        });
+        dialog.close();
+      } catch (e) {
+        error.textContent = e.message;
+      } finally {
+        submit.disabled = false;
+      }
+    },
+  },
+  h('div', { className: 'row' }, h('strong', {}, 'Nhập vào các ô màu xanh. Để trống số lượng nếu chỉ báo đơn giá.'),
+    exportButton('Tải mẫu gốc', '/export/apec', { small: true, fallbackName: 'bang-bao-phu-kien-ong-pvc.xlsx' })),
+  missing.length > 0 && h('label', { className: 'check' }, h('input', { type: 'checkbox', required: true }),
+    `Tôi đồng ý xuất thiếu các mặt hàng ngoài mẫu hoặc chưa có giá: ${missing.join(', ')}`),
+  missing.length > 0 && exportButton('Tải phiếu đầy đủ tất cả mặt hàng', `/export/quotes/${quote.id}`, {
+    small: true, fallbackName: 'phieu-bao-gia.xlsx',
+  }),
+  h('div', { className: 'scroll' }, sheet),
+  error, h('div', { className: 'row' }, total,
+    h('button', { type: 'button', className: 'button', onclick: () => dialog.close() }, 'Đóng'), submit));
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 function quotesPage() {
   const visibleQuotes = state.quoteFilter
     ? state.quotes.filter((q) => q.status === state.quoteFilter)
@@ -290,11 +407,10 @@ function quotesPage() {
         h(
           'div',
           { className: 'row' },
-          exportButton('Xuất Excel', `/export/quotes/${q.id}`, {
-            small: true,
-            fallbackName: 'phieu-bao-gia.xlsx',
-            title: `Xuất phiếu báo giá của ${q.name}`,
-          }),
+          h('button', {
+            type: 'button', className: 'button small', onclick: () => openApecQuote(q),
+            title: `Xuất báo giá của ${q.name} theo mẫu APEC`,
+          }, glyph('download'), 'Xuất Excel'),
           removeButton('Xóa yêu cầu', async () => {
             try {
               await api(`/quotes/${q.id}`, { method: 'DELETE' });
@@ -313,7 +429,8 @@ function quotesPage() {
       'Yêu cầu báo giá',
       'Khách gửi từ trang web sẽ hiện ở đây, mới nhất ở trên.',
       state.quotes.length > 0 && filterSelect,
-      exportButton('Xuất Excel', exportPath, {
+      h('button', { className: 'button', onclick: () => openApecQuote() }, 'Lập báo giá APEC'),
+      exportButton('Xuất danh sách Excel', exportPath, {
         fallbackName: 'yeu-cau-bao-gia.xlsx',
         disabled: visibleQuotes.length === 0,
         title: visibleQuotes.length === 0 ? 'Chưa có yêu cầu báo giá để xuất' : 'Xuất danh sách yêu cầu báo giá ra Excel',

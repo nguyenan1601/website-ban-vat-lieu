@@ -24,7 +24,7 @@ function dosDateTime(date = new Date()) {
   return { dosDate, dosTime };
 }
 
-function buildZip(entries) {
+export function buildZip(entries) {
   const { dosDate, dosTime } = dosDateTime();
   const prepared = entries.map(({ name, data }) => {
     const nameBytes = encoder.encode(name);
@@ -99,7 +99,7 @@ function buildZip(entries) {
 
 const INVALID_XML_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 
-function escapeXml(value) {
+export function escapeXml(value) {
   return String(value)
     .replace(INVALID_XML_CHARS, '')
     .replaceAll('&', '&amp;')

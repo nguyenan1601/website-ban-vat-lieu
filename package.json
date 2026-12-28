@@ -8,6 +8,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "postinstall": "node -e \"const fs = require('node:fs'); if (!fs.existsSync('src/apec-template.json')) fs.copyFileSync('src/apec-template.example.json', 'src/apec-template.json', fs.constants.COPYFILE_EXCL)\"",
     "start": "node src/node/server.js",
     "dev": "node --watch src/node/server.js",
     "test": "node --test",
@@ -23,6 +24,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
+    "fflate": "^0.8.4",
     "hono": "^5.0.5"
   }
 }

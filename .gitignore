@@ -3,4 +3,6 @@ data/
 .wrangler/
 .env
 .dev.vars
+/src/apec-template.json
+/assets/
 *.log

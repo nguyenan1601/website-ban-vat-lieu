@@ -3,6 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/app/data
 
 COPY package.json package-lock.json ./
+COPY src/apec-template.example.json ./src/
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY migrations ./migrations
