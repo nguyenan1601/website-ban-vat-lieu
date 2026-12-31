@@ -14,7 +14,8 @@ function orderFiles(count = 9) {
   files[sheet] = new TextEncoder().encode(strFromU8(files[sheet])
     .replace('fitToPage="false"', 'fitToPage="true"')
     .replace('paperSize="1" scale="100"', 'paperSize="9"')
-    .replace('horizontalCentered="false"', 'horizontalCentered="true"'));
+    .replace('horizontalCentered="false"', 'horizontalCentered="true"')
+    .replace(/<c r="I5" s="(\d+)"[^>]*>.*?<\/c>/, '<c r="I5" s="$1"/>'));
   const strings = 'xl/sharedStrings.xml';
   files[strings] = new TextEncoder().encode(strFromU8(files[strings])
     .replace('BẢNG BÁO GIÁ', 'ĐƠN ĐẶT HÀNG')

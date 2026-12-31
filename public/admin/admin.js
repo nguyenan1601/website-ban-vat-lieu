@@ -326,7 +326,7 @@ function openApecQuote(quote) {
   const dialog = h('dialog', { className: 'apec', 'aria-label': 'Báo giá APEC', onclose: () => dialog.remove() });
   const customer = h('input', { required: true, maxLength: 150, value: quote?.name || 'Quý khách hàng' });
   const date = h('input', { type: 'date', required: true, value: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()) });
-  const reference = h('input', { maxLength: 32, placeholder: 'XHB.../…', value: quote?.id?.slice(0, 8) || '' });
+  const reference = h('input', { maxLength: 32, placeholder: '01', value: '01' });
   const total = h('strong', { 'aria-live': 'polite' });
   const error = h('p', { role: 'alert' });
   const submit = h('button', { type: 'submit', className: 'button' }, glyph('download'), 'Tải Excel');
@@ -397,6 +397,7 @@ function openApecQuote(quote) {
   place(h('strong', { className: 'apec-title' }, 'ĐƠN ĐẶT HÀNG'), 564, 16, 168, 'Đơn đặt hàng');
   place(date, 597, 40, 132, 'Ngày đặt hàng');
   place(reference, 598, 55, 131, 'Số phiếu');
+  place(h('span', { className: 'apec-cover', 'aria-hidden': 'true' }), 598, 70, 131, '');
   place(customer, 155, 85.5, 463, 'Khách hàng');
   const sumCell = h('output');
   const line = (...values) => h('div', { className: 'apec-line' }, values.map(v => h('div', {}, v)));

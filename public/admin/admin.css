@@ -566,6 +566,7 @@ dialog.apec {
 .apec-customer-label, .apec-reason-label { position: absolute; top: 45.5%; left: 6.2%; width: 14%; background: white; font: 1.61cqw/2.05cqw "Times New Roman", serif; }
 .apec-reason-label { top: 53.6%; }
 .apec-title { position: absolute; background: white; text-align: center; font: bold 2.35cqw/3.2cqw "Times New Roman", serif; }
+.apec-cover { position: absolute; height: 8.2%; background: white; pointer-events: none; }
 .apec-foot { aspect-ratio: 744 / 117; }
 .apec-sheet img { display: block; width: 100%; position: absolute; }
 .apec-foot img { bottom: 0; clip-path: inset(calc(100% - 15.55cqw) 0 0); }
