@@ -1099,7 +1099,7 @@ function sitePage() {
 
 function accountPage() {
   const message = h('p', { className: 'message', role: 'status' });
-  const input = (name, label, autocomplete) => h('label', { className: 'f s6' }, label, h('input', { type: 'password', name, autocomplete, required: true, minLength: name === 'current' ? 1 : 10, maxLength: 200 }));
+  const input = (name, label, autocomplete) => h('label', { className: 'f s6' }, label, h('input', { type: 'password', name, autocomplete, required: true, minLength: name === 'current' ? 1 : 4, maxLength: 200 }));
   const form = h('form', { onsubmit: async (event) => {
     event.preventDefault();
     const { current, next, repeat } = form.elements;
@@ -1112,7 +1112,7 @@ function accountPage() {
     } catch (error) {
       say(error.message, 'bad');
     }
-  } }, h('div', { className: 'grid', style: 'max-width:440px;margin-bottom:18px' }, input('current', 'Mật khẩu hiện tại', 'current-password'), input('next', 'Mật khẩu mới, ít nhất 10 ký tự', 'new-password'), input('repeat', 'Nhập lại mật khẩu mới', 'new-password')), message, h('button', { className: 'button main', type: 'submit' }, 'Đổi mật khẩu'));
+  } }, h('div', { className: 'grid', style: 'max-width:440px;margin-bottom:18px' }, input('current', 'Mật khẩu hiện tại', 'current-password'), input('next', 'Mật khẩu mới, ít nhất 4 ký tự', 'new-password'), input('repeat', 'Nhập lại mật khẩu mới', 'new-password')), message, h('button', { className: 'button main', type: 'submit' }, 'Đổi mật khẩu'));
   return [h('header', {}, h('h1', {}, 'Tài khoản')), panel('Đổi mật khẩu', form)];
 }
 

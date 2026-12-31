@@ -5,7 +5,7 @@ import { ValidationError } from './schema.js';
 const COOKIE = 'sid';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const ITERATIONS = 100_000; // Mức cao nhất Cloudflare Workers cho phép.
-export const MIN_PASSWORD = 10;
+export const MIN_PASSWORD = 4;
 
 const encoder = new TextEncoder();
 const toHex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');

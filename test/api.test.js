@@ -497,7 +497,7 @@ test('đổi mật khẩu thì mật khẩu cũ và phiên cũ hết hiệu lự
   const { cookie } = await login();
   const change = (current, next) => send('/api/admin/password', { body: { current, next }, headers: { cookie } });
   assert.equal((await change('sai', 'mat-khau-moi-123')).status, 400);
-  assert.equal((await change(PASSWORD, 'ngan')).status, 400);
+  assert.equal((await change(PASSWORD, '123')).status, 400);
   assert.equal((await change(PASSWORD, 'mat-khau-moi-123')).status, 200);
   assert.equal((await send('/api/admin/content', { method: 'GET', headers: { cookie } })).status, 401);
   assert.equal((await login()).response.status, 401);
