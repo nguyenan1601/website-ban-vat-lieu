@@ -3,7 +3,7 @@ import { errorPage } from './errors.js';
 import { decimal, money, textColorOn } from './format.js';
 import { bypass, conduitShape } from './conduit.js';
 import { html, jsonBlock } from './html.js';
-import { categoriesOf, groupProducts } from '../product.js';
+import { categoriesOf, groupProducts, MIN_ORDER_QTY } from '../product.js';
 import { clip, faqData, listData, productData, seoHead, sitemap } from './seo.js';
 
 const HERO_BLUE = '#f3f6f9';
@@ -12,12 +12,15 @@ const zone = (background) => `--bg:${background};--fg:${textColorOn(background)}
 const spacePhone = (digits) => digits.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
 const telHref = (phone) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
-const logo = html`<span class="apec-logo"><img src="/img/apec/logo.webp" alt="APEC Technology" width="440" height="440" /></span>`;
+const logo = site => site.logo ? html`<span class="apec-logo custom-logo"><img src="${site.logo}" alt="${site.name}" /></span>` : html`<span class="apec-logo"><img src="/img/apec/logo.webp" alt="APEC Technology" width="440" height="440" /></span>`;
 
 const icon = (name) => html`<svg class="ui-icon" aria-hidden="true"><use href="/img/phosphor.svg?v=3#${name}" /></svg>`;
 const contactIcon = (name) => html`<img src="/img/${name}.svg" alt="" width="28" height="28" />`;
 const ICONS = {
-  list: icon('clipboard-text'),
+  cart: html`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M2 3h2.5l3 12a2 2 0 0 0 2 1.5H19M5.4 6.5H22l-2.2 7H7.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.5" cy="20" r="1.6"/><circle cx="18.5" cy="20" r="1.6"/>
+  </svg>`,
   phone: contactIcon('google-phone'),
   mail: contactIcon('gmail'),
   pin: contactIcon('google-maps'),
@@ -57,12 +60,12 @@ function header({ site, lines, steps, faq, shop, products }, route) {
   };
   return html`<header class="bar">
     <div class="wrap bar-row">
-      <a class="logo" href="/">${logo}<span>${site.name}</span></a>
+      <a class="logo" href="/">${logo(site)}<span>${site.name}</span></a>
       <nav class="bar-nav" aria-label="Điều hướng">
         ${link('/', 'Trang chủ')}
         ${lines.length > 2 ? html`<a href="/#${lines[0].id}">Dòng ống</a>` : lines.map((l) => html`<a href="/#${l.id}">${l.name}</a>`)}
         ${shop.visible && products.length > 0 && link('/phu-kien', 'Phụ kiện')}
-        ${steps.visible && steps.items.length > 0 && link('/thi-cong', 'Thi công')}
+        ${steps.visible && (steps.items.length + steps.videos.length > 0) && link('/thi-cong', 'Ảnh công trình')}
         ${faq.visible && faq.items.length > 0 && link('/hoi-dap', 'Hỏi đáp')}
       </nav>
       <div class="preferences">
@@ -89,7 +92,7 @@ function header({ site, lines, steps, faq, shop, products }, route) {
           </svg>
         </button>
       </div>
-      <a class="button quote-button" href="/bao-gia">${ICONS.list}<span class="quote-label">Báo giá<small data-cart-total hidden></small></span><span class="count" data-count hidden></span></a>
+      <a class="button quote-button" href="/bao-gia">${ICONS.cart}<span class="quote-label">Giỏ hàng<small data-cart-total hidden></small></span><span class="count" data-count hidden></span></a>
     </div>
   </header>`;
 }
@@ -100,14 +103,9 @@ const phrases = (title) =>
 
 const sizeHref = (view, category) => (view.groups.length > HOME_LIMIT ? `/phu-kien?loai=${encodeURIComponent(category)}` : '#phu-kien');
 
-const samples = [
-  ['cut', 'Cút 90°'],
-  ['chech', 'Chếch 120°'],
-  ['tranh', 'Ống tránh'],
-];
-
 function hero(view) {
   const { hero: h, site, lines, shop, products, groups } = view;
+  const samples = h.samples.filter(s => s.visible);
   const target = lines[0]?.id ?? (shop.visible && products.length ? 'phu-kien' : 'bao-gia');
   const { sizes } = categoriesOf(shop.visible ? groups : []);
   const quickSizes = sizes.length > 0 && html`<div class="quick-sizes">
@@ -132,14 +130,14 @@ function hero(view) {
             <button type="button" data-photo>Xem ảnh thật</button>
           </div>
           <div class="project-view">
-            ${samples.map(([file, name], index) => html`<img src="/img/apec/${file}.webp" alt="${name}"${index ? html` hidden` : html` fetchpriority="high"`} />`)}
+            ${samples.map(({ image, title, model, color, length }, index) => html`<img src="${image}" data-model="${model}" data-color="${color}" data-length="${length}" alt="${title}"${index ? html` hidden` : html` fetchpriority="high"`} />`)}
             <canvas hidden aria-label="Mô hình minh họa. Kéo hoặc dùng phím mũi tên để xoay." tabindex="0"></canvas>
           </div>
           <fieldset class="project-controls">
             <legend class="sr-only">Khám phá phụ kiện</legend>
-            ${samples.map(([file, name], index) => html`<label>
+            ${samples.map(({ image, thumb, title: name }, index) => html`<label>
               <input class="sr-only" type="radio" name="sample" value="${index}"${index === 0 && html` checked`} />
-              <img src="/img/apec/${file}-3d.webp" alt="" width="160" height="102" />
+              <img src="${thumb || image}" alt="" width="160" height="102" />
               <span>${name}</span>
             </label>`)}
           </fieldset>
@@ -246,11 +244,11 @@ function photo(name, image, eager = false) {
   </button>`;
 }
 
-// Số lượng, tạm tính và nút thêm, dùng chung cho thẻ sản phẩm và trang chi tiết.
+// Số lượng, tổng tiền và nút thêm, dùng chung cho thẻ sản phẩm và trang chi tiết.
 function buyRow(product, label) {
   return html`<p class="buy-total">
       <span data-code>${product.code}</span>
-      <span data-subtotal-label${!product.price && html` hidden`}>Tạm tính</span>
+      <span data-subtotal-label${!product.price && html` hidden`}>Tổng tiền</span>
       <strong data-subtotal aria-live="polite">${product.price ? money(product.price) : 'Giá liên hệ'}</strong>
     </p>
     <div class="buy-row">
@@ -302,59 +300,21 @@ function shop(view, primary = false) {
   </section>`;
 }
 
-const sitePhoto = (i, eager = false) => html`<button class="site-photo" type="button" aria-label="Phóng to ảnh ${i.title}">
-          <img ${eager ? html`fetchpriority="high"` : html`loading="lazy"`} src="${i.image}" alt="${i.title}" />
+const sitePhoto = (i, eager = false) => html`<button class="site-photo" type="button" data-full="${i.image}" aria-label="Phóng to ảnh ${i.title}">
+          <img ${eager ? html`fetchpriority="high"` : html`loading="lazy"`} src="${i.thumb || i.image}" alt="${i.title}" />
           ${icon('magnifying-glass-plus')}
         </button>`;
 
-const projectPhotos = [
-  [4, 'Đi ống dưới mái thép'],
-  [10, 'Chia nhánh trên trần'],
-  [14, 'Vượt dầm bê tông'],
-  [8, 'Đi ống trong phòng'],
-  [5, 'Chuyển hướng ở góc trần'],
-  [3, 'Tuyến ống dưới khung thép'],
-  [12, 'Ống tránh qua dầm'],
-  [15, 'Các tuyến ống song song'],
-  [13, 'Cụm ống chuyển hướng'],
-  [1, 'Đi ống sát dầm'],
-  [2, 'Đổi cao độ tuyến ống'],
-  [6, 'Rẽ nhánh ở góc tường'],
-  [7, 'Ống từ trần xuống tường'],
-];
-
-const projectVideos = [
-  [14, 'Lắp ghép và uốn thủ công', '1:03'],
-  [13, 'Cút và chếch tại công trình', '0:32'],
-  [1, 'Thao tác lắp ghép', '1:14'],
-  [2, 'Các góc nối ống', '0:41'],
-  [5, 'Cách bố trí ống qua dầm', '0:43'],
-  [6, 'Đi ống dọc tường', '0:13'],
-  [10, 'Giới thiệu phụ kiện APEC', '1:18'],
-  [11, 'Thi công cùng APEC', '0:55'],
-  [12, 'Phụ kiện tại công trường', '0:41'],
-  [9, 'Bản tin phụ kiện ống điện', '0:26'],
-  [3, 'Góc uốn trên trần', '0:16'],
-  [4, 'Ống tránh lắp song song', '0:07'],
-  [7, 'Chi tiết góc nối', '0:12'],
-  [8, 'Bộ ống tránh', '0:10'],
-];
-
-function projectGallery(items) {
+function projectGallery({ items, videos }) {
   return html`<div class="wrap project-gallery">
     <ul class="gallery-grid">
-        ${projectVideos.map(([id, title, duration]) => html`<li class="clips">
-          <button type="button" data-video="/gallery/video-${id}.mp4" aria-haspopup="dialog">
-            <img loading="lazy" src="/gallery/poster-${id}.webp" alt="" />
+        ${videos.map(({src, image, title, duration, guide}) => html`<li class="clips" data-gallery-type="${guide ? 'huong-dan' : 'video'}">
+          <button type="button" data-video="${src}" aria-haspopup="dialog">
+            <img loading="lazy" src="${image || '/img/icon.svg'}" alt="" />
             <span class="clip-time">${duration}</span><span class="clip-title">${title}</span>
           </button>
         </li>`)}
         ${items.filter(i => i.image).map((i, index) => html`<li data-step>${sitePhoto(i, index === 0)}</li>`)}
-        ${projectPhotos.map(([id, title]) => html`<li>
-          <button class="site-photo" type="button" data-full="/gallery/photo-${id}.webp" aria-label="Phóng to ảnh ${title}">
-            <img loading="lazy" src="/gallery/thumb-${id}.webp" alt="${title}" />${icon('magnifying-glass-plus')}
-          </button>
-        </li>`)}
     </ul>
     <button type="button" class="button button-line" data-gallery-more hidden><span>Xem thêm</span><span hidden>Thu gọn</span></button>
     <dialog class="photo-dialog clip-dialog" aria-labelledby="clip-caption">
@@ -365,17 +325,18 @@ function projectGallery(items) {
 }
 
 function steps({ steps: s, lines }, primary = false) {
-  if (!s.visible || !s.items.length) return '';
+  if (!s.visible || !(s.items.length + s.videos.length)) return '';
   return html`<section class="steps" id="thi-cong">
     ${primary ? html`<div class="wrap filters gallery-links">
       <button type="button" data-gallery="all" aria-pressed="true">Tất cả</button>
-      <button type="button" data-gallery="video" aria-pressed="false">Video thi công</button>
-      <button type="button" data-gallery="anh-cong-trinh" aria-pressed="false">Ảnh công trình</button>
+      ${s.videos.some(v => v.guide) && html`<button type="button" data-gallery="huong-dan" aria-pressed="false">Hướng dẫn</button>`}
+      ${s.videos.some(v => !v.guide) && html`<button type="button" data-gallery="video" aria-pressed="false">Video thi công</button>`}
+      ${s.items.some(i => i.image) && html`<button type="button" data-gallery="anh-cong-trinh" aria-pressed="false">Ảnh thi công</button>`}
     </div>`
       : html`<div class="wrap gallery-links">${s.title && heading(s.title)}<a href="/thi-cong">Xem ảnh và video${icon('arrow-right')}</a></div>`}
     ${lines.length > 0 && html`<div class="stage stage-rail" data-stage="rail"></div>`}
-    ${primary ? projectGallery(s.items) : html`<ul class="step-list">
-      ${s.items.map(i => html`<li data-step>
+    ${primary ? projectGallery(s) : html`<ul class="step-list">
+      ${s.items.filter(i => i.home).slice(0, 6).map(i => html`<li data-step>
         ${i.image && sitePhoto(i)}
         <div><h3>${i.title}</h3><p>${i.text}</p></div></li>`)}
     </ul>`}
@@ -399,7 +360,7 @@ function footer(site) {
     <h2 class="sr-only">Thông tin liên hệ</h2>
     <div class="wrap pool-grid">
       <div class="footer-brand">
-        <a href="/" aria-label="${site.name} – Trang chủ">${logo}</a>
+        <a href="/" aria-label="${site.name} – Trang chủ">${logo(site)}</a>
         <p>${site.tagline}</p>
       </div>
       <address class="footer-info">
@@ -407,10 +368,10 @@ function footer(site) {
         <a href="${telHref(site.phone)}">${ICONS.phone}Hotline ${site.phone}</a>
         ${site.zalo && html`<a href="https://zalo.me/${site.zalo}" rel="noopener">${ICONS.zalo}Zalo ${spacePhone(site.zalo)}</a>`}
         ${site.email && html`<a href="mailto:${site.email}">${ICONS.mail}${site.email}</a>`}
-        <a href="https://www.tiktok.com/@Phukienongdienpvc" rel="noopener">${ICONS.tiktok}TikTok @Phukienongdienpvc</a>
+        ${site.tiktok && html`<a href="${site.tiktok}" rel="noopener">${ICONS.tiktok}TikTok @${site.tiktok.split('@')[1].replace('/', '')}</a>`}
       </address>
       ${(site.address || site.hours) && html`<div class="footer-info">
-        <h3>${site.address ? 'Văn phòng' : 'Giờ làm việc'}</h3>
+        <h3>${site.address ? 'Xưởng sản xuất' : 'Giờ làm việc'}</h3>
         ${site.address && html`<p>${ICONS.pin}${site.address}</p>`}
         ${site.hours && html`<p>${ICONS.clock}${site.hours}</p>`}
         ${site.address && html`<a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.address)}" target="_blank" rel="noopener">Xem bản đồ ${icon('arrow-square-out')}</a>`}
@@ -420,6 +381,7 @@ function footer(site) {
     <div class="footer-base">
       <div class="wrap">
         <span>© ${site.name}</span>
+        ${site.policies.map(p => html`<a href="/chinh-sach/${p.id}">${p.title}</a>`)}
         <a href="#dau-trang">Về đầu trang ${icon('arrow-circle-up')}</a>
       </div>
     </div>
@@ -430,10 +392,9 @@ function footer(site) {
 function quoteStrip(site) {
   return html`<aside class="quote-strip" data-quote-strip aria-label="Báo giá">
     <div class="wrap">
-      <p><strong data-strip-count>Cần báo giá cho công trình?</strong>
-        <span data-strip-total>Chọn phụ kiện hoặc gửi nhu cầu, APEC sẽ gọi lại.</span></p>
+      <p><strong data-strip-count>Cần báo giá số lượng lớn?</strong>
+        <span data-strip-total>Liên hệ hotline và Zalo để nhận giá tốt nhất.</span></p>
       <a class="button button-line" href="${telHref(site.phone)}">${icon('phone-call')}${site.phone}</a>
-      <a class="button button-main" href="/bao-gia">Gửi yêu cầu báo giá</a>
     </div>
   </aside>`;
 }
@@ -442,9 +403,9 @@ function quoteContact(site) {
   const zalo = `https://zalo.me/${site.zalo}`;
   return html`<aside class="quote-contact">
     <h3>Liên hệ nhanh</h3>
-    <a href="${telHref(site.phone)}">${icon('phone-call')}<span>Hotline<strong>${site.phone}</strong></span></a>
+    <a href="${telHref(site.phone)}">${ICONS.phone}<span>Hotline<strong>${site.phone}</strong></span></a>
     ${site.zalo && html`<a href="${zalo}" target="_blank" rel="noopener">${ICONS.zalo}<span>Nhắn Zalo<strong>${spacePhone(site.zalo)}</strong></span>${icon('arrow-square-out')}</a>`}
-    ${site.hours && html`<div>${icon('clock')}<span>Giờ mở cửa<strong>${site.hours}</strong></span></div>`}
+    ${site.hours && html`<div>${ICONS.clock}<span>Giờ mở cửa<strong>${site.hours}</strong></span></div>`}
     ${site.zalo && html`<a class="quote-qr" href="${zalo}" target="_blank" rel="noopener">
       <img width="112" height="112" alt="" src="data:image/svg+xml,${encodeURIComponent(renderSVG(zalo, { border: 4 }))}" />
       <b>Quét mã để nhắn Zalo</b>
@@ -457,27 +418,23 @@ function contact({ contact: c, site, lines, shop, products }, primary = false) {
     <div class="wrap ${lines.length ? 'contact-grid' : 'contact-centered'}">
       <div class="contact-copy">
         ${heading(c.title, primary)}
-        <p class="lead">${c.text}</p>
-        ${!lines.length && html`<ul class="quote-benefits">
-          <li>${icon('headset')}Tư vấn chọn phụ kiện</li>
-          <li>${icon('clipboard-text')}Báo giá chi tiết</li>
-          <li>${icon('phone-call')}Xác nhận qua điện thoại</li>
-        </ul>`}
+        <p class="order-minimum">Đặt tối thiểu ${MIN_ORDER_QTY} cái cho mỗi dòng sản phẩm.</p>
         <form class="quote-form" data-quote-form novalidate>
           <template id="remove-icon">${icon('trash')}</template>
           <div class="cart" data-cart>
             <p class="cart-empty"><span>Danh sách đang trống.</span>
               ${shop.visible && products.length > 0 && html`<a href="/phu-kien">Chọn phụ kiện</a>`}</p>
           </div>
+          <p data-min-order="${MIN_ORDER_QTY}" role="status" hidden></p>
           <div class="fields">
             <label>Tên của bạn<input name="name" autocomplete="name" maxlength="80" required /></label>
             <label>Số điện thoại<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required /></label>
-            <label class="wide">Địa chỉ công trình<input name="address" autocomplete="street-address" maxlength="200" /></label>
+            <label class="wide">Địa chỉ<input name="address" autocomplete="street-address" maxlength="200" /></label>
             <label class="wide">Ghi chú<textarea name="note" rows="3" maxlength="1000"></textarea></label>
             <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
           </div>
           <p class="form-message" data-form-message role="status"></p>
-          <button class="button button-ink" type="submit">Gửi yêu cầu báo giá ${icon('paper-plane-tilt')}</button>
+          <button class="button button-ink" type="submit" disabled>Gửi yêu cầu đặt hàng ${icon('paper-plane-tilt')}</button>
         </form>
         ${!lines.length && quoteContact(site)}
       </div>
@@ -531,7 +488,7 @@ function pageHead(page, route, id) {
     <div class="wrap">
       <nav class="crumbs" aria-label="Đường dẫn">
         <a href="/">Trang chủ</a>${icon('caret-right')}
-        ${id && html`<a href="/phu-kien">Phụ kiện</a>${icon('caret-right')}`}
+        ${id && route === '/phu-kien/:id' && html`<a href="/phu-kien">Phụ kiện</a>${icon('caret-right')}`}
         <span aria-current="page">${id ? page.title : CRUMBS[route]}</span>
       </nav>
       ${shape && html`<div class="page-title">${heading(page.title, true)}${page.lead && html`<p class="lead">${page.lead}</p>`}</div>${conduitShape(shape)}`}
@@ -543,8 +500,14 @@ function pageHead(page, route, id) {
 function innerPage(view, route, id, origin) {
   const { site, groups, shop: catalog, products, steps: work, faq: questions, contact: quote } = view;
   if (route === '/loi' || route.startsWith('/loi/') || /^\/\d{3}$/.test(route)) return errorPage(route, catalog.visible && products.length);
+  if (route === '/chinh-sach/:id') {
+    const policy = site.policies.find(p => p.id === id);
+    if (!policy) return;
+    return { title: policy.title, description: clip(policy.body),
+      body: html`<article class="wrap policy">${heading(policy.title, true)}${policy.body.split(/\n\s*\n/).map(p => html`<p>${p}</p>`)}</article>` };
+  }
   if (route === '/bao-gia') return { title: quote.title, description: clip(quote.text || quote.title) };
-  if (route === '/thi-cong' && work.visible && work.items.length) {
+  if (route === '/thi-cong' && work.visible && (work.items.length || work.videos.length)) {
     return {
       title: work.title || CRUMBS[route], image: work.items.find((i) => i.image)?.image, body: steps(view, true),
       description: clip(work.items.map((i) => i.text || i.title).join(' ')),
@@ -584,6 +547,8 @@ function viewOf(content) {
   const groups = groupProducts(content.products.filter((p) => p.visible));
   return {
     ...content,
+    site: { ...content.site, policies: content.policies.filter(p => p.visible) },
+    steps: { ...content.steps, items: content.steps.items.filter(i => i.visible), videos: content.steps.videos.filter(i => i.visible) },
     lines: content.lines.filter((l) => l.visible),
     groups,
     products: groups.flatMap((g) => g.variants),
@@ -596,30 +561,33 @@ export function renderSitemap(content, origin) {
   const products = view.shop.visible ? view.products : [];
   return sitemap(origin, [
     ...['/', ...pages].map((path) => ({ path })),
+    ...view.site.policies.map(p => ({ path: `/chinh-sach/${p.id}` })),
     ...products.map((p) => ({ path: `/phu-kien/${p.id}`, images: p.image ? [p.image] : [] })),
   ]);
 }
 
 export function renderPage(content, route = '/', id, origin = '') {
-  const { site } = content;
   const view = viewOf(content);
+  const { site } = view;
   const home = route === '/';
   const page = home ? null : innerPage(view, route, id, origin);
   if (!home && !page) return null;
-  const path = id ? `/phu-kien/${id}` : route;
+  const path = id ? route.replace(':id', id) : route;
   const head = seoHead({
     origin, site, path,
     title: home ? site.seoTitle : `${page.seoTitle || page.title} | ${site.name}`,
     description: home ? site.seoDescription || clip(`${site.name}. ${site.tagline}. ${content.hero.text}`) : page.description,
-    crumbs: !home && [['Trang chủ', '/'], ...(id ? [[CRUMBS['/phu-kien'], '/phu-kien']] : []), [id ? page.title : CRUMBS[route], path]],
+    crumbs: !home && [['Trang chủ', '/'], ...(id && route === '/phu-kien/:id' ? [[CRUMBS['/phu-kien'], '/phu-kien']] : []), [id ? page.title : CRUMBS[route], path]],
     image: page?.image, data: page?.data, hidden: page?.hidden,
   });
   const clientData = {
     lines: view.lines.map(({ id, name, code, unitName, unitLength, fitting, pipeColor, stripeColor, background, sizes }) => ({
       id, name, code, unitName, unitLength, fitting, pipeColor, stripeColor, background, sizes,
     })),
-    products: view.products.map(({ id, name, unit, price }) => ({ id, name, unit, price })),
+    products: view.groups.flatMap(group => group.variants.map(({ id, name, unit, price }) =>
+      ({ id, name, unit, price, groupKey: group.key, groupName: group.name }))),
     brand: site.name,
+    translations: content.translations,
   };
 
   return html`<!doctype html>
@@ -629,7 +597,7 @@ export function renderPage(content, route = '/', id, origin = '') {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   ${head}
   <meta name="theme-color" content="#ffffff" />
-  <link rel="icon" href="/img/icon.svg?v=apec" type="image/svg+xml" sizes="any" />
+  <link rel="icon" href="${site.favicon || '/img/icon.svg?v=apec'}" sizes="any" />
   <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/archivo-vietnamese-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/fonts.css" />

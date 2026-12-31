@@ -150,8 +150,8 @@ h3 { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; letter-spacing: -
   background: var(--deep); color: var(--on-deep); text-align: left;
 }
 .bar .quote-button:hover { background: var(--deep-hover); }
-.quote-label { line-height: 1.2; }
-.quote-label small { display: block; font-size: .8rem; font-weight: 500; color: var(--on-deep-soft); font-variant-numeric: tabular-nums; }
+.quote-label { line-height: 1.2; font-weight: 600; letter-spacing: .035em; }
+.quote-label small { display: block; font-size: .8rem; font-weight: 500; letter-spacing: normal; color: var(--on-deep-soft); font-variant-numeric: tabular-nums; }
 .quote-label small[hidden] { display: none; }
 .bar .quote-button .ui-icon { width: 22px; height: 22px; color: var(--gold); }
 /* Đã chọn hàng: ô số tròn nép sát mép phải, cùng kiểu với núm của hai công tắc bên cạnh. */
@@ -575,6 +575,7 @@ img[src$="/img/apec/san.webp"] { filter: brightness(1.2) contrast(.94); }
 .gallery-links h2 { margin-right: auto; }
 .gallery-links a { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; text-underline-offset: 5px; }
 .filters.gallery-links { padding-block: 16px; gap: 6px; }
+.gallery-links [data-gallery] { font-weight: 600; letter-spacing: .035em; }
 .project-gallery { padding-bottom: 32px; }
 .project-gallery [hidden] { display: none; }
 [data-gallery-more] { display: flex; margin: 18px auto 0; }
@@ -641,28 +642,29 @@ img[src$="/img/apec/san.webp"] { filter: brightness(1.2) contrast(.94); }
   display: grid; grid-template-columns: minmax(0, 13fr) minmax(310px, 7fr); column-gap: 24px;
 }
 .contact-centered :is(h1, h2, .lead, .quote-benefits) { grid-column: 1 / -1; max-width: none; text-align: center; text-wrap: balance; }
-.contact-centered .lead { margin-top: 10px; }
+.order-minimum { margin-top: 8px; color: var(--gold); font-weight: 600; text-wrap: balance; }
+.contact-centered .order-minimum { grid-column: 1 / -1; text-align: center; margin-bottom: 24px; }
 .quote-benefits { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; margin: 20px 0 32px; font-size: .94rem; }
 .quote-benefits li { display: flex; align-items: center; gap: 8px; }
-.quote-benefits .ui-icon, .quote-contact .ui-icon { color: var(--gold); }
+.quote-benefits .ui-icon { color: var(--gold); }
 .contact-centered .quote-form { margin-top: 0; }
 .contact-centered .form-message:empty { min-height: 0; margin: 22px 0 0; }
 .contact-centered .quote-form > .button { width: 100%; }
 .quote-contact {
-  padding: clamp(22px, 2.4vw, 34px); border: 1px solid #ffffff38; border-radius: var(--radius);
-  background: #ffffff0d; display: flex; flex-direction: column; justify-content: space-between;
+  padding: clamp(22px, 2.4vw, 34px); border: 1px solid #d5e4f6; border-radius: var(--radius);
+  background: #f1f7ff; color: #0e2542; display: flex; flex-direction: column; justify-content: space-between;
 }
 .quote-contact h3 { font-size: 1.5rem; color: inherit; }
 .quote-contact :is(a, div) { display: flex; align-items: center; gap: 16px; padding-block: 16px; text-decoration: none; }
-.quote-contact :is(div, a + a) { border-top: 1px solid #ffffff26; }
-.quote-contact span { color: var(--on-deep-soft); font-size: .9rem; }
-.quote-contact strong { display: block; color: var(--on-deep); font-size: 1rem; overflow-wrap: anywhere; }
+.quote-contact :is(div, a + a) { border-top: 1px solid #ccdbed; }
+.quote-contact span { color: #405671; font-size: .9rem; }
+.quote-contact strong { display: block; color: #0e2542; font-size: 1rem; overflow-wrap: anywhere; }
+.quote-contact a, .quote-contact a strong { color: #075dc0; }
 .quote-contact a strong { font-size: 1.35rem; }
-.quote-contact a:hover :is(strong, b) { color: var(--gold); }
+.quote-contact a:hover :is(strong, b) { color: #034998; text-decoration: underline; }
 .quote-contact span + .ui-icon { margin-left: auto; }
 .quote-contact img { flex: none; }
-.quote-contact a:not(.quote-qr) img { width: 24px; height: 24px; background: white; border-radius: 6px; padding: 2px; }
-.quote-contact .quote-qr { border-top: 1px solid #ffffff26; padding: 22px 0 0; }
+.quote-contact .quote-qr { padding: 22px 0 0; }
 .quote-qr img { border-radius: 8px; }
 @media (max-width: 920px) {
   .contact-centered .contact-copy { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
@@ -673,6 +675,7 @@ img[src$="/img/apec/san.webp"] { filter: brightness(1.2) contrast(.94); }
 .quote-form { margin-top: 36px; padding: clamp(20px, 2.6vw, 36px); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 .cart { padding: 14px 18px; margin-bottom: 24px; background: var(--tint); border-radius: var(--radius-s); }
 .cart-empty { color: var(--ink-soft); }
+[data-min-order] { margin: -12px 0 20px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: var(--radius-s); background: color-mix(in srgb, var(--bad) 9%, transparent); color: var(--bad); font-weight: 600; line-height: 1.45; }
 .cart-empty a { color: var(--pick); font-weight: 650; text-underline-offset: 4px; }
 .cart li > div { min-width: 0; overflow-wrap: anywhere; }
 .cart li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 10px 0; }
@@ -858,10 +861,6 @@ img[src$="/img/apec/san.webp"] { filter: brightness(1.2) contrast(.94); }
   .quote-row .button { justify-self: start; }
 }
 
-@media (max-width: 900px) {
-  .quote-strip .button-line { display: none; }
-}
-
 @media (max-width: 1000px) {
   .bar .logo > span:last-child { display: none; }
   .no-3d .contact-grid .contact-copy { padding-block: 60px 0; }
@@ -1022,3 +1021,9 @@ img[src$="/img/apec/san.webp"] { filter: brightness(1.2) contrast(.94); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.apec-logo.custom-logo img { width: 100%; height: 100%; transform: none; object-fit: contain; }
+.policy { max-width: 860px; padding-block: clamp(32px, 5vw, 72px); overflow-wrap: anywhere; }
+.policy p { margin-top: 1.25em; line-height: 1.75; white-space: pre-line; }
+.quote-benefits:not(:has(li)), .step-list:not(:has(li)) { display: none; }
+.contact-centered .quote-benefits:not(:has(li)) ~ :is(.quote-form, .quote-contact) { margin-top: 24px; }

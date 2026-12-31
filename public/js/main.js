@@ -4,7 +4,7 @@ import { startShop } from './shop.js';
 
 const root = document.documentElement;
 const data = JSON.parse(document.getElementById('site-data').textContent);
-startPreferences();
+startPreferences(data.translations);
 const shop = startShop(data);
 
 const showcase = document.querySelector('.showcase');
@@ -17,10 +17,13 @@ if (showcase) {
   let showModel;
   function update() {
     const slide = Number(controls.querySelector(':checked').value);
+    const model = Number(photos[slide].dataset.model);
+    showcase.querySelector('.viewer-tools').hidden = !showModel || model < 0;
+    if (model < 0) canvas.hidden = true;
     photos.forEach((photo, index) => { photo.hidden = index !== slide || !canvas.hidden; });
     toggle.textContent = t(canvas.hidden ? 'Xem 3D' : 'Xem ảnh thật');
     hint.textContent = t(canvas.hidden ? 'Ảnh sản phẩm' : '3D minh họa · Kéo để xoay');
-    if (!canvas.hidden) showModel?.(slide);
+    if (!canvas.hidden) showModel?.(slide, model, photos[slide].dataset);
   }
   document.addEventListener('localechange', update);
   controls.addEventListener('change', update);
@@ -30,6 +33,7 @@ if (showcase) {
     update();
   });
   function usePhotos() {
+    showModel = null;
     canvas.hidden = true;
     showcase.querySelector('.viewer-tools').hidden = true;
     update();

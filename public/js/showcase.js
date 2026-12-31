@@ -46,7 +46,7 @@ const mouth = [
   [-.42, .434, .24], [-.95, .434, .05], [-2, .434, .008],
 ];
 
-function fitting(index, materials) {
+function fitting(index, materials, lengthPercent) {
   const layout = layouts[index];
   const offset = index === 2;
   const arc = bendPath(layout, offset);
@@ -95,7 +95,7 @@ function fitting(index, materials) {
     return geometry;
   }
 
-  const [left, right] = layout.lengths;
+  const [left, right] = layout.lengths.map(length => length * lengthPercent / 100);
   const center = -(y - (layout.lead + 1.05 + Math.max(left, right)) * Math.sin(angle)) / 2;
   const leftGeometry = halfGeometry(left);
   const rightGeometry = left === right ? leftGeometry : halfGeometry(right);
@@ -197,9 +197,10 @@ export function createViewer(canvas) {
     else pitch += event.key === 'ArrowUp' ? -0.2 : 0.2;
     draw();
   });
-  return (index) => {
+  return (slide, index, {color, length}) => {
     if (model) scene.remove(model);
-    model = models[index] ??= fitting(index, [pvc, bore]);
+    pvc.color.set(color);
+    model = models[slide] ??= fitting(index, [pvc, bore], Number(length));
     scene.add(model);
     pitch = -.14;
     yaw = -.12;

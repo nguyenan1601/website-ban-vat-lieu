@@ -4,7 +4,26 @@ import { buildZip, escapeXml } from './xlsx.js';
 import { ValidationError } from './schema.js';
 
 // File Excel gốc và bản in sheet BG đã để trống các ô nhập liệu.
-export const apecWorkbook = () => Uint8Array.from(atob(template.workbook), c => c.charCodeAt(0));
+function orderFiles(count = 9) {
+  const files = unzipSync(Uint8Array.from(atob(template.workbook), c => c.charCodeAt(0)));
+  // Mẫu có một dòng trống ở cuối trang tính. Chỉ in đến hết phần ký tên.
+  const area = `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="1">BG!$A$1:$I$${count + 22}</definedName></definedNames>`;
+  const workbook = 'xl/workbook.xml';
+  files[workbook] = new TextEncoder().encode(strFromU8(files[workbook]).replace('</sheets>', '</sheets>' + area));
+  const sheet = 'xl/worksheets/sheet2.xml';
+  files[sheet] = new TextEncoder().encode(strFromU8(files[sheet])
+    .replace('fitToPage="false"', 'fitToPage="true"')
+    .replace('paperSize="1" scale="100"', 'paperSize="9"')
+    .replace('horizontalCentered="false"', 'horizontalCentered="true"'));
+  const strings = 'xl/sharedStrings.xml';
+  files[strings] = new TextEncoder().encode(strFromU8(files[strings])
+    .replace('BẢNG BÁO GIÁ', 'ĐƠN ĐẶT HÀNG')
+    .replace('Khánh hàng :', 'Khách hàng :')
+    .replace(/>Lý do\s*<\/t>/, '>Lý do :</t>')
+    .replace('Đơn giá chưa bao gồm thuế VAT', 'Đơn giá đã bao gồm thuế VAT'));
+  return files;
+}
+export const apecWorkbook = () => buildZip(Object.entries(orderFiles()).map(([name, data]) => ({ name, data })));
 export const apecPreview = () => Uint8Array.from(atob(template.preview), c => c.charCodeAt(0));
 
 // Mẫu BG có 9 dòng hàng (12–20). Nhân dòng 12, dịch phần cuối và các vùng gộp tương ứng.
@@ -68,7 +87,7 @@ export function buildApecQuote({ customer, date, reference, rows }) {
 
   // Giữ kiểu ô và công thức gốc, cập nhật cả giá trị lưu sẵn cho trình xem Excel.
   const sheet = 'xl/worksheets/sheet2.xml';
-  const files = unzipSync(apecWorkbook());
+  const files = orderFiles(rows.length);
   // Trong mẫu BG, chỉ các ô C6:I8 dùng viền mảnh dạng chấm.
   const styles = 'xl/styles.xml';
   files[styles] = new TextEncoder().encode(strFromU8(files[styles]).replaceAll(' style="hair"', ''));

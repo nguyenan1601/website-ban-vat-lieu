@@ -60,7 +60,7 @@ step 'dữ liệu đã nạp hiện trong trang quản trị'
 has 'Khách cũ' -b "$dir/cookies" http://localhost/api/admin/quotes
 
 step 'khách gửi yêu cầu báo giá'
-curl -fsS -H 'Content-Type: application/json' -d '{"name":"Khách mới","phone":"0900000001","items":[]}' http://localhost/api/quotes >/dev/null
+curl -fsS -H 'Content-Type: application/json' -d '{"name":"Khách mới","phone":"0900000001","items":[{"type":"product","id":"ap01-20","qty":20}]}' http://localhost/api/quotes >/dev/null
 
 step 'dừng êm, không bị buộc tắt'
 docker compose stop --timeout 8 web

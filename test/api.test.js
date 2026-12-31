@@ -37,8 +37,8 @@ const testLine = {
   sizes: [{ d: 21, wall: 1.6, pn: 15, price: 8900 }, { d: 60, wall: 2.8, pn: 9, price: 43800 }],
 };
 
-const quote = { name: 'An', phone: '0900 000 001', items: [{ type: 'product', id: 'ap01-20', qty: 2 }] };
-const pipeQuote = { ...quote, items: [{ type: 'line', id: 'pvc-u', d: 60, qty: 10, price: 1 }] };
+const quote = { name: 'An', phone: '0900 000 001', items: [{ type: 'product', id: 'ap01-20', qty: 20 }] };
+const pipeQuote = { ...quote, items: [{ type: 'line', id: 'pvc-u', d: 60, qty: 78, price: 1 }] };
 
 test('điều hướng từ trang chủ và chọn đúng mã phụ kiện', async () => {
   const home = await (await app.request('/')).text();
@@ -77,17 +77,17 @@ test('mỗi thẻ phụ kiện chọn được cỡ và số lượng, đầu tr
   }
   // Không có JavaScript vẫn đọc được mọi cỡ và giá.
   for (const text of ['5.360 đ', '7.500 đ', '14.950 đ']) assert.ok(cards[0].includes(text), text);
-  assert.match(cards[3], /Liên hệ/);
+  for (const text of ['21.444 đ', '30.000 đ', '59.800 đ']) assert.ok(cards[3].includes(text), text);
   assert.doesNotMatch(home, />0 đ/);
 });
 
 test('phụ kiện liên quan ưu tiên cùng cỡ và bỏ mã đã ẩn', async () => {
   const related = async () => (await (await app.request('/phu-kien/ap01-25')).text()).match(/<section class="related">[\s\S]*?<\/section>/)?.[0];
   const all = await related();
-  for (const id of ['ap02-25', 'ap03-25', 'vai-bo']) assert.ok(all.includes(`href="/phu-kien/${id}"`), id);
+  for (const id of ['ap02-25', 'ap03-25', 'vai-bo-25']) assert.ok(all.includes(`href="/phu-kien/${id}"`), id);
   assert.ok(!all.includes('/phu-kien/ap01-'));
   const content = await store.getContent();
-  for (const p of content.products) if (p.id === 'ap02-25' || p.id === 'vai-bo') p.visible = false;
+  for (const p of content.products) if (p.id === 'ap02-25' || p.id.startsWith('vai-bo')) p.visible = false;
   await store.setContent(content);
   const some = await related();
   assert.ok(some.includes('href="/phu-kien/ap02-20"'));
@@ -132,7 +132,7 @@ test('thêm cỡ mới chỉ cần tên và nhóm thì vào đúng thẻ, xếp 
   const detail = await page('/phu-kien/cut-16');
   assert.match(detail, /<h1>Cút 90° D16<\/h1>/);
   assert.match(detail, /src="\/img\/apec\/cut\.webp"/);
-  await send('/api/quotes', { body: { ...quote, items: [{ type: 'product', id: 'cut-16', qty: 2 }] } });
+  await send('/api/quotes', { body: { ...quote, items: [{ type: 'product', id: 'cut-16', qty: 20 }] } });
   assert.match((await store.listQuotes())[0].items[0].label, /D16$/);
 });
 
@@ -217,7 +217,7 @@ test('SEO: dữ liệu có cấu trúc đúng với nội dung trên trang', asy
   assert.equal(product.name, 'Cút 90° D25');
   assert.equal(product.sku, 'AP01/25');
   assert.deepEqual([product.offers.price, product.offers.priceCurrency, product.offers.url], [7500, 'VND', 'https://shop.test/phu-kien/ap01-25']);
-  assert.equal((await seo('/phu-kien/vai-bo')).of('Product').offers, undefined);
+  assert.equal((await seo('/phu-kien/vai-bo')).of('Product').offers.price, 21444);
   const crumbs = (await seo('/phu-kien/ap01-25')).of('BreadcrumbList').itemListElement;
   assert.deepEqual(crumbs.map((x) => x.name), ['Trang chủ', 'Phụ kiện', 'Cút 90° D25']);
   assert.equal((await seo('/hoi-dap')).of('FAQPage').mainEntity.length, 3);
@@ -234,7 +234,7 @@ test('SEO: robots.txt và sitemap.xml chỉ nêu trang đang hiện', async () =
   assert.match((await get('/sitemap.xml')).headers.get('content-type'), /application\/xml/);
   const all = await read();
   for (const path of PAGES) assert.ok(all.includes(`https://shop.test${path}`), path);
-  assert.equal(all.length, 15);
+  assert.equal(all.length, 17);
   await edit((c) => { c.faq.visible = false; c.products.find((p) => p.id === 'ap01-25').visible = false; });
   const some = await read();
   assert.ok(!some.some((x) => x.endsWith('/hoi-dap') || x.endsWith('/ap01-25')));
@@ -424,13 +424,34 @@ test('xem trước không lưu gì', async () => {
   assert.notEqual((await store.getContent()).hero.title, 'Bản nháp');
 });
 
+test('không nhận đơn trống, mã không tồn tại hoặc số lượng lẻ', async () => {
+  const order = items => send('/api/quotes', { body: { ...quote, note: 'Gọi lại', items } });
+  const item = (id, qty) => ({ type: 'product', id, qty });
+  assert.equal((await order([])).status, 400);
+  assert.equal((await order([item('missing', 10)])).status, 400);
+  assert.equal((await order([item('ap01-20', 19.9)])).status, 400);
+  assert.equal((await store.listQuotes()).length, 0);
+});
+
+test('cộng các cỡ cùng dòng, mỗi dòng phải đủ 10 sản phẩm', async () => {
+  const order = items => send('/api/quotes', { body: { ...quote, items } });
+  const item = (id, qty) => ({ type: 'product', id, qty });
+  assert.equal((await order([item('ap01-20', 9)])).status, 400);
+  assert.equal((await order([item('ap01-20', 11), item('ap02-25', 9)])).status, 400);
+  assert.equal((await order([item('ap01-20', 6), item('ap01-25', 3)])).status, 400);
+  assert.equal((await order([item('ap01-20', 6), item('ap01-25', 4)])).status, 201);
+  assert.equal((await order([item('ap01-20', 10)])).status, 201);
+  assert.equal((await order([item('ap01-20', 10), item('vai-bo', 10)])).status, 201);
+  assert.equal((await store.listQuotes()).length, 3);
+});
+
 test('báo giá lấy giá trên server và làm tròn lên theo cây', async () => {
   await store.setContent({ ...await store.getContent(), lines: [testLine] });
   assert.equal((await send('/api/quotes', { body: pipeQuote })).status, 201);
   const [saved] = await store.listQuotes();
   assert.equal(saved.items[0].label, 'Ống PVC-U Ø60 × 2,8 mm');
-  assert.equal(saved.items[0].quantity, '10 m (3 cây)');
-  assert.equal(saved.total, 12 * 43800);
+  assert.equal(saved.items[0].quantity, '78 m (20 cây)');
+  assert.equal(saved.total, 80 * 43800);
   assert.equal(saved.status, 'new');
 });
 
@@ -493,4 +514,88 @@ test('header cho file tĩnh trên Cloudflare khớp với server', async () => {
   const { SECURITY_HEADERS } = await import('../src/headers.js');
   const file = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) assert.ok(file.includes(`${name}: ${value}`), name);
+});
+
+test('thư viện cũ chuyển sang nội dung quản trị một lần và tôn trọng lựa chọn ẩn, xóa', async () => {
+  const input = await store.getContent();
+  assert.equal(input.steps.items.length, 16);
+  assert.equal(input.steps.videos.length, 15);
+  const gallery = await (await app.request('/thi-cong')).text();
+  assert.match(gallery, /data-gallery="huong-dan"/);
+  assert.match(gallery, /data-gallery-type="huong-dan">\s*<button type="button" data-video="\/gallery\/video-15\.mp4"/);
+  input.steps.items[0].visible = false;
+  input.steps.items.splice(3, 1);
+  input.steps.videos = [];
+  input.hero.samples[0].visible = false;
+  input.hero.samples[1].model = 2;
+  input.hero.samples[1].color = '#1a2b3c';
+  input.site.tiktok = '';
+  input.site.favicon = input.site.logo = '/img/apec/cut.webp';
+  input.contact.benefits = ['Thông tin riêng'];
+  input.translations = [{ vi: 'Thông tin riêng', en: 'Custom text' }];
+  await store.setContent(input);
+  assert.equal((await store.getContent()).steps.items.length, 15);
+  const page = await (await app.request('/thi-cong')).text();
+  assert.equal((page.match(/data-full=/g) ?? []).length, 14);
+  assert.doesNotMatch(page, /data-video=|data-gallery="video"|data-gallery="huong-dan"|photo-4\.webp/);
+  const home = await (await app.request('/')).text();
+  assert.match(home, /data-model="2" data-color="#1a2b3c"/);
+  assert.match(home, /rel="icon" href="\/img\/apec\/cut.webp"/);
+  assert.match(home, /custom-logo/);
+  assert.match(home, /Custom text/);
+  assert.doesNotMatch(home, /tiktok\.com|data-model="0"/);
+});
+
+test('chính sách có xem trước, liên kết, sitemap và nội dung dạng văn bản', async () => {
+  const { cookie } = await login();
+  const body = await store.getContent();
+  body.policies = [{ title: 'Đổi trả', body: 'Thử <script>\n\nĐoạn hai' }, { title: 'Bản nháp', body: 'Ẩn', visible: false }];
+  const preview = await send('/api/admin/preview?route=/chinh-sach/:id&policy=0', { headers: {cookie}, body });
+  assert.match(await preview.text(), /Thử &lt;script&gt;<\/p><p>Đoạn hai/);
+  assert.equal((await app.request('/chinh-sach/doi-tra')).status, 404);
+  await store.setContent(body);
+  assert.equal((await app.request('/chinh-sach/doi-tra')).status, 200);
+  assert.equal((await app.request('/chinh-sach/ban-nhap')).status, 404);
+  for (const url of ['/', '/sitemap.xml']) {
+    const page = await (await app.request(url)).text();
+    assert.match(page, /chinh-sach\/doi-tra/);
+    assert.doesNotMatch(page, /chinh-sach\/ban-nhap/);
+  }
+});
+
+test('tải MP4 chỉ dành cho admin, đọc đúng đoạn qua ranh giới dòng D1', async () => {
+  const { cookie } = await login();
+  for (const path of ['/video','/validate','/backup/quotes']) {
+    assert.equal((await send('/api/admin' + path, { body: {} })).status, 401);
+  }
+  assert.equal((await app.request('/api/admin/backup/quotes')).status, 401);
+  const upload = body => send('/api/admin/video', {headers: {cookie}, body});
+  assert.equal((await upload(PNG)).status, 400);
+  const bytes = new Uint8Array(1800010);
+  bytes.set(new TextEncoder().encode('ftypisom'), 4);
+  bytes.set([1,2,3,4],1799998);
+  const result = await upload(bytes);
+  assert.equal(result.status, 201);
+  const {url} = await result.json();
+  const part = await app.request(url, { headers: {range:'bytes=1799998-1800001'} });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), 'bytes 1799998-1800001/1800010');
+  assert.deepEqual([...new Uint8Array(await part.arrayBuffer())],[1,2,3,4]);
+  assert.equal((await app.request(url, {headers:{range:'bytes=1800010-'}})).status,416);
+  assert.deepEqual(new Uint8Array(await (await app.request(url)).arrayBuffer()),bytes);
+});
+
+test('khôi phục phiếu đã xóa không ghi đè trạng thái mới hoặc tạo bản trùng', async () => {
+  const {cookie} = await login();
+  await send('/api/quotes',{body:quote});
+  await send('/api/quotes',{body:quote});
+  const path = '/api/admin/backup/quotes';
+  const quotes = await (await send(path,{method:'GET',headers:{cookie}})).json();
+  await store.deleteQuote(quotes[0].id);
+  await store.setQuoteStatus(quotes[1].id,'done');
+  const restore = async () => (await send(path,{headers:{cookie},body:{quotes}})).json();
+  assert.deepEqual(await restore(),{added:1});
+  assert.deepEqual(await restore(),{added:0});
+  assert.deepEqual(await store.getQuote(quotes[0].id),quotes[0]);
+  assert.equal((await store.getQuote(quotes[1].id)).status,'done');
 });

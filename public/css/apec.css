@@ -180,7 +180,9 @@ html:not(.dark) .footer-brand .apec-logo img {
 .footer-info .map-link {
   margin-left: 36px;
 }
-.footer-info img {
+.footer-info img,
+.quote-contact :is(a:not(.quote-qr), div) > img {
+  object-fit: contain;
   width: 24px;
   height: 24px;
   margin-inline: -1px;

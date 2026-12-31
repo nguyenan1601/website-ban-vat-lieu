@@ -12,6 +12,17 @@ Tên cửa hàng, giá, số điện thoại và địa chỉ hiện là **dữ 
 - Phụ kiện có lọc theo nhóm, danh sách báo giá, biểu mẫu gửi yêu cầu.
 - Trang quản trị: yêu cầu báo giá, dòng ống và bảng giá, phụ kiện và ảnh, nội dung trang, thông tin cửa hàng, đổi mật khẩu. Có xem trước khi lưu.
 
+## Cập nhật website từ trang quản trị
+
+Vào `/admin/`, chọn mục cần sửa rồi bấm **Xem trước** và **Lưu thay đổi**. Tải tệp lên chỉ tạo tài nguyên, nội dung mới xuất hiện sau khi lưu.
+
+- **Thư viện thi công** quản lý cả ảnh và video đi kèm website. Có thể thêm, ẩn, xóa và đổi thứ tự trong từng nhóm. Trang chủ lấy tối đa 6 ảnh được đánh dấu. Video MP4 tối đa 40 MB mỗi tệp, nên dùng H.264. Xóa mục khỏi thư viện vẫn giữ tệp gốc để các liên kết cũ tiếp tục hoạt động.
+- **Ảnh và mẫu 3D** quản lý ảnh thật, ảnh thu nhỏ, kiểu phụ kiện, màu và chiều dài nhánh. Chọn **Chỉ ảnh thật** khi không có kiểu phù hợp. Nếu bật dòng ống, trang chủ ưu tiên mô hình dòng ống.
+- **Thông tin cửa hàng** quản lý logo, favicon và liên kết hồ sơ TikTok. Trong **Nội dung trang**, để trống tiện ích báo giá để ẩn dòng đó.
+- **Tiếng Anh** cho phép sửa bản dịch theo từng đoạn văn bản. **Chính sách** tạo trang văn bản có liên kết ở chân trang. Chỉ nhập thông tin công khai vào từ điển.
+- **Phụ kiện** cho phép nhập lại tệp `.xlsx` theo mẫu **Xuất Excel**. Dùng mã duy nhất gồm chữ thường, số và dấu gạch ngang. Mã trùng cập nhật sản phẩm cũ và giữ ảnh. Mã mới thêm sản phẩm. Dòng vắng trong bảng vẫn được giữ trên web.
+- **Sao lưu** tải tệp `.apec` chứa nội dung, tệp tải lên đang được tham chiếu và các yêu cầu báo giá. Lưu tệp ở nơi riêng tư vì có dữ liệu khách hàng. Trước khi khôi phục, tải một bản sao mới. Khôi phục sẽ thay nội dung và chỉ thêm phiếu còn thiếu theo mã, kể cả phiếu đã xóa sau thời điểm sao lưu. Nếu bị gián đoạn, có thể chạy lại. Cần giữ riêng mã nguồn, tài nguyên tĩnh, mẫu Excel gốc và cấu hình đăng nhập.
+
 ## Chạy trên máy cá nhân
 
 Cần Node.js 22.13 trở lên.

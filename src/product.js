@@ -1,3 +1,5 @@
+export const MIN_ORDER_QTY = 10;
+
 // Quản trị gõ nhóm hàng tự do: "D25", "d25", "Ø 25" đều là cỡ ống D25.
 export function sizeOf(category) {
   const match = /^[dø]\s*(\d+)$/i.exec(category.trim());
@@ -13,6 +15,8 @@ export function baseName({ name, category }) {
 }
 
 export const fullName = (product) => [baseName(product), sizeOf(product.category)].filter(Boolean).join(' ');
+export const productGroupKey = product => sizeOf(product.category)
+  ? `ten:${baseName(product).toLowerCase()}` : `ma:${product.id}`;
 
 /**
  * Gom các cỡ của cùng một phụ kiện vào một nhóm theo tên.
@@ -31,8 +35,8 @@ export function groupProducts(products) {
     const [code, description] = size && product.description.includes(' · ')
       ? [product.description.split(' · ')[0], product.description.slice(product.description.indexOf(' · ') + 3)]
       : ['', product.description];
-    const key = size ? `ten:${name.toLowerCase()}` : `ma:${product.id}`;
-    if (!groups.has(key)) groups.set(key, { name, variants: [] });
+    const key = productGroupKey(product);
+    if (!groups.has(key)) groups.set(key, { key, name, variants: [] });
     const group = groups.get(key);
     group.variants.push({ ...product, name: size ? `${group.name} ${size}` : name, category, code, description });
   }
@@ -41,7 +45,7 @@ export function groupProducts(products) {
     const image = variants.find((v) => v.image)?.image ?? '';
     const description = variants.find((v) => v.description)?.description ?? '';
     return {
-      name: group.name, image, description,
+      key: group.key, name: group.name, image, description,
       variants: variants.map((v) => ({ ...v, image: v.image || image, description: v.description || description })),
     };
   });

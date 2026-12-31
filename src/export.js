@@ -92,11 +92,11 @@ export function buildQuotesWorkbook(quotes, site = {}, { now = new Date(), statu
     ['Ghi chú', 28, 'left'],
     ['Số mặt hàng', 13, 'right'],
     ['Chi tiết mặt hàng', 40, 'left'],
-    ['Tổng tạm tính (đ)', 19, 'right'],
+    ['Tổng tiền (đ)', 19, 'right'],
   ];
   const summaryBanner = mergedBannerRows(
     `${storeName} — DANH SÁCH YÊU CẦU BÁO GIÁ`,
-    `Ngày xuất: ${formatDateTime(now)} · Tổng số: ${quotes.length} yêu cầu${filterNote} · Tổng tạm tính (đủ giá): ${formatMoneyText(pricedTotal)}`,
+    `Ngày xuất: ${formatDateTime(now)} · Tổng số: ${quotes.length} yêu cầu${filterNote} · Tổng tiền (đủ giá): ${formatMoneyText(pricedTotal)}`,
     summaryCols.length,
   );
   const summaryRows = [...summaryBanner.rows, headerRow(summaryCols)];
@@ -147,7 +147,7 @@ export function buildQuotesWorkbook(quotes, site = {}, { now = new Date(), statu
     ['Số điện thoại', 16, 'left'],
     ['Mặt hàng', 36, 'left'],
     ['Số lượng', 18, 'left'],
-    ['Tạm tính (đ)', 18, 'right'],
+    ['Tổng tiền (đ)', 18, 'right'],
   ];
   const detailItems = [];
   quotes.forEach((q, qIdx) => {
@@ -184,7 +184,7 @@ export function buildQuotesWorkbook(quotes, site = {}, { now = new Date(), statu
     detailRows.push({
       height: 26,
       cells: [
-        cell('Tổng tạm tính (các mục đã có giá)', STYLE.totalLabel),
+        cell('Tổng tiền (các mục đã có giá)', STYLE.totalLabel),
         ...padCells(7, STYLE.totalLabel),
         cell(Math.round(detailTotal), STYLE.totalInt),
       ],
@@ -216,7 +216,7 @@ export function buildQuoteWorkbook(quote, site = {}, { now = new Date() } = {}) 
     ['STT', 8, 'center'],
     ['Mặt hàng', 44, 'left'],
     ['Số lượng', 22, 'left'],
-    ['Tạm tính (đ)', 20, 'right'],
+    ['Tổng tiền (đ)', 20, 'right'],
   ];
 
   const rows = [];
@@ -287,7 +287,7 @@ export function buildQuoteWorkbook(quote, site = {}, { now = new Date() } = {}) 
     rows.push({
       height: 26,
       cells: [
-        cell('Tổng tạm tính', STYLE.totalLabel),
+        cell('Tổng tiền', STYLE.totalLabel),
         cell('', STYLE.totalLabel),
         cell('', STYLE.totalLabel),
         quoteHasPricedTotal(quote) ? cell(Math.round(quote.total), STYLE.totalInt) : cell('Liên hệ', STYLE.totalText),

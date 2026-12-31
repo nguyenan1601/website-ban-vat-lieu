@@ -1,7 +1,6 @@
 import { escapeHtml, html, jsonBlock } from './html.js';
 
 const SHARE_IMAGE = '/img/apec/chia-se.jpg';
-const TIKTOK = 'https://www.tiktok.com/@Phukienongdienpvc';
 
 // Google cắt mô tả ở khoảng 160 ký tự; tự cắt ở ranh giới từ để câu không đứt giữa chừng.
 export function clip(text, max = 160) {
@@ -20,12 +19,12 @@ const business = (origin, site) => ({
   name: site.name,
   description: site.seoDescription || site.tagline || undefined,
   url: `${origin}/`,
-  logo: `${origin}/img/apec/logo.png`,
+  logo: origin + (site.logo || '/img/apec/logo.png'),
   image: origin + SHARE_IMAGE,
   telephone: site.phone,
   email: site.email || undefined,
   address: site.address ? { '@type': 'PostalAddress', streetAddress: site.address, addressCountry: 'VN' } : undefined,
-  sameAs: [TIKTOK],
+  sameAs: site.tiktok ? [site.tiktok] : undefined,
 });
 
 // Chỉ nêu những gì có thật trên trang: không tự thêm tồn kho, đánh giá hay khuyến mãi.

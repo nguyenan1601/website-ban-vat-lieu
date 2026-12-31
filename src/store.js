@@ -19,7 +19,7 @@ export function createStore(db) {
 
   return {
     // Chưa sửa gì trong trang quản trị thì hiện nội dung mẫu.
-    getContent: async () => (await getSetting('content')) ?? normalizeContent(seed),
+    getContent: async () => normalizeContent((await getSetting('content')) ?? seed),
     async setContent(input) {
       const clean = normalizeContent(input);
       await setSetting('content', clean);
@@ -34,6 +34,15 @@ export function createStore(db) {
         .prepare('SELECT id, created_at, status, data FROM quotes ORDER BY created_at DESC LIMIT 1000')
         .all();
       return results.map((r) => ({ ...JSON.parse(r.data), id: r.id, createdAt: r.created_at, status: r.status }));
+    },
+    async backupQuotes(after) {
+      const { results } = await db.prepare('SELECT id, created_at, status, data FROM quotes WHERE id > ? ORDER BY id LIMIT 30').bind(after).all();
+      return results.map(r => ({ ...JSON.parse(r.data), id: r.id, createdAt: r.created_at, status: r.status }));
+    },
+    async restoreQuote({ id, createdAt, status, ...data }) {
+      const result = await run('INSERT INTO quotes (id, created_at, status, data) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING',
+        id, createdAt, status, JSON.stringify(data));
+      return result.meta.changes;
     },
     async getQuote(id) {
       const r = await first('SELECT id, created_at, status, data FROM quotes WHERE id = ?', id);

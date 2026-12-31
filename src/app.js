@@ -15,7 +15,8 @@ import {
 import { SECURITY_HEADERS } from './headers.js';
 import { renderPage, renderSitemap } from './render/page.js';
 import { robots } from './render/seo.js';
-import { normalizeContent, normalizeQuote, ValidationError } from './schema.js';
+import { normalizeContent, normalizeQuote, restoreQuote, ValidationError } from './schema.js';
+import { MAX_VIDEO, playVideo, saveVideo } from './video.js';
 
 const QUOTE_STATUSES = new Set(['new', 'contacted', 'done']);
 const MINUTE = 60_000;
@@ -87,7 +88,7 @@ export function createApp(getContext) {
     c.body(renderSitemap(await c.get('ctx').store.getContent(), originOf(c)), 200, { 'Content-Type': 'application/xml; charset=UTF-8' }),
   );
 
-  for (const route of ['/', '/phu-kien', '/phu-kien/:id', '/thi-cong', '/hoi-dap', '/bao-gia']) {
+  for (const route of ['/', '/phu-kien', '/phu-kien/:id', '/chinh-sach/:id', '/thi-cong', '/hoi-dap', '/bao-gia']) {
     app.get(route, async (c) => {
       c.header('Cache-Control', 'no-cache');
       const page = renderPage(await c.get('ctx').store.getContent(), route, c.req.param('id'), originOf(c));
@@ -96,7 +97,11 @@ export function createApp(getContext) {
   }
 
   app.get('/uploads/:name', async (c) => {
-    const file = await c.get('ctx').store.getUpload(c.req.param('name'));
+    const { store } = c.get('ctx');
+    const name = c.req.param('name');
+    const file = await store.getUpload(name);
+    if (file?.type === 'video/mp4') return playVideo(c, store, name, file);
+    if (file?.type === 'application/octet-stream') return c.notFound();
     if (!file) return c.text('Không tìm thấy ảnh.', 404);
     return c.body(file.bytes, 200, {
       'Content-Type': file.type,
@@ -166,9 +171,26 @@ export function createApp(getContext) {
   );
 
   // Dựng thử trang từ nội dung chưa lưu.
-  admin.post('/preview', limitBody(1_000_000, 'Nội dung quá dài.'), async (c) =>
-    c.html(renderPage(normalizeContent(await readJson(c)))),
-  );
+  admin.post('/preview', limitBody(1_000_000, 'Nội dung quá dài.'), async c => {
+    const content = normalizeContent(await readJson(c));
+    const route = c.req.query('route') || '/';
+    const id = route === '/chinh-sach/:id' ? content.policies[Number(c.req.query('policy'))]?.id : undefined;
+    const page = renderPage(content, route, id);
+    if (!page) throw new ValidationError('Trang này đang ẩn hoặc chưa có nội dung.');
+    return c.html(page);
+  });
+  admin.post('/validate', limitBody(1_000_000, 'Nội dung quá dài.'), async c =>
+    c.json(normalizeContent(await readJson(c))));
+  admin.post('/video', limitBody(MAX_VIDEO, 'Video tối đa 40 MB.'), async c =>
+    c.json({ url: await saveVideo(c.get('ctx').store, new Uint8Array(await c.req.arrayBuffer())) }, 201));
+  admin.get('/backup/quotes', async c => c.json(await c.get('ctx').store.backupQuotes(c.req.query('after') || '')));
+  admin.post('/backup/quotes', limitBody(1_000_000, 'Lô báo giá quá lớn.'), async c => {
+    const { quotes } = await readJson(c);
+    if (!Array.isArray(quotes) || quotes.length > 30) throw new ValidationError('Lô báo giá không hợp lệ.');
+    let added = 0;
+    for (const q of quotes.map(restoreQuote)) added += await c.get('ctx').store.restoreQuote(q);
+    return c.json({ added });
+  });
 
   const GONE = 'Yêu cầu báo giá này đã bị xóa.';
   admin.get('/quotes', async (c) => c.json(await c.get('ctx').store.listQuotes()));

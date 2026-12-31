@@ -1,3 +1,4 @@
+import { english } from '../js/preferences.js';
 // Trang quản trị. Sửa trên bản nháp trong bộ nhớ; chỉ khi bấm "Lưu thay đổi" mới gửi lên server.
 const app = document.getElementById('app');
 const money = (n) => `${Math.round(n).toLocaleString('vi-VN')} đ`;
@@ -131,7 +132,7 @@ function field(label, target, key, { span = 3, type = 'text', rows, hint, max, s
   };
   let control;
   if (options) {
-    control = h('select', { onchange: (e) => set(e.target.value) }, options.map(([value, text]) => h('option', { value, selected: target[key] === value }, text)));
+    control = h('select', { onchange: (e) => set(e.target.value) }, options.map(([value, text]) => h('option', { value, selected: String(target[key]) === String(value) }, text)));
   } else if (rows) {
     control = h('textarea', { rows, maxLength: max ?? 1000, value: target[key], oninput: (e) => set(e.target.value) });
   } else if (type === 'number') {
@@ -160,6 +161,81 @@ function removeButton(label, onremove) {
       armed = false;
       button.textContent = label;
     }, 3500);
+  });
+  return button;
+}
+
+// Nhấn giữ đủ thời gian mới xóa, tránh bấm nhầm.
+function holdRemoveButton(label, onremove, duration = 500) {
+  const button = h(
+    'button',
+    { type: 'button', className: 'button small danger hold', title: 'Nhấn giữ để xóa', style: `--hold-ms:${duration}ms` },
+    h('span', { className: 'hold-label' }, label),
+  );
+  const text = button.firstChild;
+  let timer = 0;
+  let hintTimer = 0;
+  let holding = false;
+  let fired = false;
+
+  const stop = (showHint = false) => {
+    if (!holding) return;
+    holding = false;
+    clearTimeout(timer);
+    timer = 0;
+    button.classList.remove('holding');
+    if (fired) return;
+    if (showHint) {
+      text.textContent = 'Giữ để xóa';
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => { text.textContent = label; }, 1600);
+    } else {
+      text.textContent = label;
+    }
+  };
+
+  const start = () => {
+    if (holding || fired || button.disabled) return;
+    holding = true;
+    clearTimeout(hintTimer);
+    text.textContent = 'Giữ để xóa…';
+    button.classList.add('holding');
+    timer = setTimeout(() => {
+      fired = true;
+      holding = false;
+      button.classList.remove('holding');
+      button.disabled = true;
+      text.textContent = 'Đang xóa…';
+      Promise.resolve(onremove()).finally(() => {
+        fired = false;
+        if (button.isConnected) {
+          button.disabled = false;
+          text.textContent = label;
+        }
+      });
+    }, duration);
+  };
+
+  button.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    start();
+  });
+  button.addEventListener('pointerup', () => stop(true));
+  button.addEventListener('pointerleave', () => stop(false));
+  button.addEventListener('pointercancel', () => stop(false));
+  button.addEventListener('blur', () => stop(false));
+  button.addEventListener('contextmenu', (e) => e.preventDefault());
+  button.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) start();
+    }
+  });
+  button.addEventListener('keyup', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      stop(true);
+    }
   });
   return button;
 }
@@ -195,23 +271,25 @@ function entry({ key, media, title, subtitle, list, index, body }) {
 }
 
 // Thu nhỏ ảnh ngay trên máy người dùng trước khi tải lên.
-async function shrinkImage(file) {
+let pendingUploads = 0;
+
+async function shrinkImage(file, transparent) {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new Error('Không đọc được ảnh này. Chọn ảnh PNG, JPG hoặc WebP.');
   const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
   const canvas = h('canvas', { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
   const g = canvas.getContext('2d');
   g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, canvas.width, canvas.height);
+  if (!transparent) g.fillRect(0, 0, canvas.width, canvas.height);
   g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const encode = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.86));
   const webp = await encode('image/webp');
   return webp?.type === 'image/webp' ? webp : encode('image/jpeg');
 }
 
-function imageField(product) {
+function imageField(product, key = 'image', label = 'Đổi ảnh', optional = false) {
   const message = h('p', { className: 'message bad', role: 'status' });
-  const preview = h('img', { className: 'thumb big', src: product.image || '/img/icon.svg', alt: '' });
+  const preview = h('img', { className: 'thumb big', src: product[key] || '/img/icon.svg', alt: '' });
   const input = h('input', {
     type: 'file',
     accept: 'image/png,image/jpeg,image/webp,image/avif',
@@ -220,19 +298,25 @@ function imageField(product) {
       const [file] = input.files;
       if (!file) return;
       message.textContent = 'Đang tải ảnh lên…';
+      pendingUploads++;
+      input.disabled = true;
       try {
-        const { url } = await api('/upload', { method: 'POST', raw: await shrinkImage(file) });
-        product.image = url;
+        const { url } = await api('/upload', { method: 'POST', raw: await shrinkImage(file, key !== 'image') });
+        product[key] = url;
+        if (key === 'image' && product.thumb?.startsWith('/gallery/')) product.thumb = '';
         preview.src = url;
         message.textContent = '';
         touch();
       } catch (error) {
         message.textContent = error.message;
       }
+      pendingUploads--;
+      input.disabled = false;
       input.value = '';
     },
   });
-  return h('div', { className: 'row' }, preview, h('div', {}, h('button', { type: 'button', className: 'button small', onclick: () => input.click() }, 'Đổi ảnh'), input, h('p', { className: 'hint' }, 'Ảnh lớn được tự thu nhỏ.'), message));
+  return h('div', { className: 'row' }, preview, h('div', {}, h('button', { type: 'button', className: 'button small', onclick: () => input.click() }, label), input,
+    optional && h('button', {className:'button small',onclick:()=>{product[key]=''; touch(); renderMain();}}, 'Mặc định'), h('p', { className: 'hint' }, 'Ảnh lớn được tự thu nhỏ.'), message));
 }
 
 // ---------- Các trang ----------
@@ -272,48 +356,68 @@ function openApecQuote(quote) {
     row.quantity += qty;
     row.price = item.total / qty;
   }
+  function readPrice(input) {
+    const value = Number(input.value.replaceAll(',', ''));
+    return input.validity.valid ? value : 0;
+  }
+  function formatPrice({ target }) {
+    const digits = target.value.replaceAll(',', '');
+    const valid = !target.value || (/^[0-9]+$/.test(digits) && Number(digits) >= 1 && Number(digits) <= 1e10);
+    target.setCustomValidity(valid ? '' : 'Nhập đơn giá nguyên từ 1 đến 10,000,000,000.');
+    if (!digits || !valid) return;
+    const right = target.value.slice(target.selectionStart).replaceAll(',', '').length;
+    target.value = Number(digits).toLocaleString('en-US');
+    const cursor = Math.max(0, target.value.length - right - Math.floor(right / 3));
+    target.setSelectionRange(cursor, cursor);
+  }
   const rows = products.map(({ id, label, unit, quantity, price }) => {
     const name = order.includes(id) ? label.replace(/^(Cút 90|Chếch 120)° D/, '$1 độ có đầu nong D')
       .replace(/^Ống tránh D/, 'Ống tránh có đầu nong D') : label;
-    const number = (title, value, min, max) => h('input', {
-      type: 'number', inputMode: 'numeric', 'aria-label': `${title} ${label}`, value: value || '', min, max,
-    });
-    return { name, unit: unit === 'cái' ? 'Cái' : unit, quantity: number('Số lượng', quantity, 0, 1e6),
-      price: number('Đơn giá', price, 1, 1e10), amount: h('output'),
+    return { name, unit: unit === 'cái' ? 'Cái' : unit,
+      quantity: h('input', { type: 'number', inputMode: 'numeric', 'aria-label': `Số lượng ${label}`, value: quantity || '', min: 0, max: 1e6 }),
+      price: h('input', { inputMode: 'numeric', 'aria-label': `Đơn giá ${label}`, value: price ? price.toLocaleString('en-US') : '', oninput: formatPrice }),
+      amount: h('output'),
       note: h('input', { maxLength: 80, 'aria-label': `Ghi chú ${label}` }) };
   });
   // Tọa độ theo bản in Excel của sheet BG, kích thước 744 × 470 điểm.
   const sheet = h('div', { className: 'apec-sheet' });
-  const preview = h('img', { src: '/api/admin/export/apec/preview', alt: 'Bảng báo giá phụ kiện APEC',
+  const preview = h('img', { src: '/api/admin/export/apec/preview', alt: 'Đơn đặt hàng phụ kiện APEC',
     onerror: () => { error.textContent = 'Không tải được mẫu. Hãy mở lại phiếu.'; submit.disabled = true; } });
   // Giữ đầu và cuối bản in, thay phần thân bằng các dòng phụ kiện đã lưu.
-  const head = h('div', { className: 'apec-head' }, preview);
-  const foot = h('div', { className: 'apec-foot' }, preview.cloneNode());
+  const head = h('div', { className: 'apec-head' }, preview,
+    h('span', { className: 'apec-customer-label' }, 'Khách hàng :'),
+    h('span', { className: 'apec-reason-label' }, 'Lý do :'));
+  const foot = h('div', { className: 'apec-foot' }, preview.cloneNode(),
+    h('span', { className: 'apec-vat' }, 'Đơn giá đã bao gồm thuế VAT'));
   function place(node, x, y, width, label) {
     node.setAttribute('aria-label', label);
     Object.assign(node.style, { left: x / 744 * 100 + '%', top: y / 188 * 100 + '%', width: width / 744 * 100 + '%' });
     head.append(node);
   }
-  place(date, 597, 40, 132, 'Ngày báo giá');
+  place(h('strong', { className: 'apec-title' }, 'ĐƠN ĐẶT HÀNG'), 564, 16, 168, 'Đơn đặt hàng');
+  place(date, 597, 40, 132, 'Ngày đặt hàng');
   place(reference, 598, 55, 131, 'Số phiếu');
   place(customer, 155, 85.5, 463, 'Khách hàng');
   const sumCell = h('output');
   const line = (...values) => h('div', { className: 'apec-line' }, values.map(v => h('div', {}, v)));
-  sheet.append(head, ...rows.map((r, i) => line(i + 1, r.name, r.unit, r.quantity, r.price, r.amount, r.note)),
+  const columns = line('STT', 'Tên nhãn hiệu, quy cách, phẩm chất\nvật tư (sản phẩm, hàng hoá)',
+    'Đơn vị\ntính', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Ghi chú');
+  columns.classList.add('apec-columns');
+  sheet.append(head, columns, ...rows.map((r, i) => line(i + 1, r.name, r.unit, r.quantity, r.price, r.amount, r.note)),
     line('III', 'Tổng cộng', '', '', '', sumCell, ''), foot);
   function recalculate() {
     let sum = 0;
     let unpriced = 0;
     for (const row of rows) {
       const qty = Number(row.quantity.value);
-      const amount = qty * Number(row.price.value);
+      const amount = qty * readPrice(row.price);
       row.price.required = qty > 0;
       if (qty && !amount) unpriced++;
       row.amount.textContent = amount ? amount.toLocaleString('en-US') : qty ? 'Chưa có giá' : '-';
       sum += amount;
     }
     sumCell.textContent = unpriced ? 'Thiếu giá' : sum.toLocaleString('en-US');
-    total.textContent = unpriced ? `Cần nhập đơn giá cho ${unpriced} dòng` : `Tổng chưa VAT · ${money(sum)}`;
+    total.textContent = unpriced ? `Cần nhập đơn giá cho ${unpriced} dòng` : `Tổng đã bao gồm VAT · ${money(sum)}`;
     if (!rows.length) {
       error.textContent = 'Chưa có phụ kiện đang hiển thị. Hãy thêm sản phẩm và lưu trước khi xuất.';
       submit.disabled = true;
@@ -328,7 +432,7 @@ function openApecQuote(quote) {
       try {
         await downloadExcel('/export/apec', 'bao-gia-apec.xlsx', {
           customer: customer.value, date: date.value, reference: reference.value,
-          rows: rows.map(r => ({ name: r.name, unit: r.unit, quantity: Number(r.quantity.value), price: Number(r.price.value), note: r.note.value })),
+          rows: rows.map(r => ({ name: r.name, unit: r.unit, quantity: Number(r.quantity.value), price: readPrice(r.price), note: r.note.value })),
         });
         dialog.close();
       } catch (e) {
@@ -399,7 +503,7 @@ function quotesPage() {
       h('p', {}, h('a', { href: `tel:${q.phone.replace(/[^\d+]/g, '')}` }, q.phone), q.address ? `, ${q.address}` : ''),
       q.note && h('p', {}, `Ghi chú: ${q.note}`),
       q.items.length > 0 &&
-        h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Mặt hàng', 'Số lượng', 'Tạm tính'].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, q.items.map((i) => h('tr', {}, h('td', {}, i.label), h('td', {}, i.quantity), h('td', {}, i.total ? money(i.total) : 'Liên hệ'))), h('tr', {}, h('th', { scope: 'row', colSpan: 2 }, 'Tổng tạm tính'), h('th', {}, q.items.every((i) => i.total) ? money(q.total) : 'Liên hệ'))))),
+        h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Mặt hàng', 'Số lượng', 'Tổng tiền'].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, q.items.map((i) => h('tr', {}, h('td', {}, i.label), h('td', {}, i.quantity), h('td', {}, i.total ? money(i.total) : 'Liên hệ'))), h('tr', {}, h('th', { scope: 'row', colSpan: 2 }, 'Tổng tiền'), h('th', {}, q.items.every((i) => i.total) ? money(q.total) : 'Liên hệ'))))),
       h(
         'div',
         { className: 'row end', style: 'margin-top:16px' },
@@ -411,7 +515,7 @@ function quotesPage() {
             type: 'button', className: 'button small', onclick: () => openApecQuote(q),
             title: `Xuất báo giá của ${q.name} theo mẫu APEC`,
           }, glyph('download'), 'Xuất Excel'),
-          removeButton('Xóa yêu cầu', async () => {
+          holdRemoveButton('Xóa yêu cầu', async () => {
             try {
               await api(`/quotes/${q.id}`, { method: 'DELETE' });
               state.quotes = state.quotes.filter((x) => x !== q);
@@ -535,7 +639,8 @@ function productsPage() {
   return [
     pageHeader(
       'Phụ kiện',
-      'Sản phẩm bán kèm ống. Để giá bằng 0 thì trang hiện "Giá liên hệ".',
+      'Dùng file .xlsx theo mẫu Xuất Excel. Mã trùng sẽ cập nhật, giá 0 hiển thị Giá liên hệ.',
+      importButton(products),
       exportButton('Xuất Excel', '/export/products', {
         fallbackName: 'danh-sach-phu-kien.xlsx',
         disabled: savedProductsCount === 0,
@@ -583,16 +688,395 @@ function listEditor(items, { fields, blank, addLabel, max }) {
     items.length < max && h('button', { type: 'button', className: 'button small new', onclick: () => { items.push({ ...blank }); touch(); renderMain(); } }, addLabel));
 }
 
-function contentPage() {
-  const { hero, steps, faq, contact } = state.draft;
+function uploadVideo(item) {
+  const status = h('p', { className: 'hint', role: 'status' });
+  const input = h('input', {
+    type: 'file',
+    accept: 'video/mp4',
+    hidden: true,
+    onchange: async () => {
+      const [file] = input.files;
+      if (!file) return;
+      input.value = '';
+      if (file.size > 40000000) return (status.textContent = 'Video tối đa 40 MB.');
+      const url = URL.createObjectURL(file);
+      status.textContent = 'Đang xử lý video…';
+      pendingUploads++;
+      input.disabled = true;
+      try {
+        const player = h('video', { muted: true, preload: 'auto' });
+        await new Promise((resolve, reject) => {
+          player.onloadeddata = resolve;
+          player.onerror = () => reject(new Error('Không đọc được video. Chọn MP4 mã hóa H.264.'));
+          player.src = url;
+        });
+        const seconds = Math.round(player.duration);
+        if (!player.videoWidth || !Number.isFinite(seconds)) throw new Error('Video không có hình hoặc thời lượng hợp lệ.');
+        const width = Math.min(800, player.videoWidth);
+        const canvas = h('canvas', { width, height: Math.round((width * player.videoHeight) / player.videoWidth) });
+        canvas.getContext('2d').drawImage(player, 0, 0, canvas.width, canvas.height);
+        const poster = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+        const { url: src } = await api('/video', { method: 'POST', raw: file });
+        const { url: image } = await api('/upload', { method: 'POST', raw: poster });
+        Object.assign(item, { src, image, duration: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') });
+        if (!item.title) item.title = file.name.replace(/\.mp4$/i, '').slice(0, 120);
+        touch();
+        renderMain();
+      } catch (err) {
+        status.textContent = err.message;
+      } finally {
+        pendingUploads--;
+        input.disabled = false;
+        URL.revokeObjectURL(url);
+      }
+    },
+  });
+  return h(
+    'div',
+    {},
+    item.src && h('video', { controls: true, src: item.src, preload: 'metadata', poster: item.image, className: 'admin-video' }),
+    h('button', { className: 'button small', onclick: () => input.click() }, 'Tải video MP4'),
+    input,
+    status,
+  );
+}
+
+function collection(title, items, blank, max, fields) {
+  const add = h(
+    'button',
+    {
+      className: 'button small new',
+      disabled: items.length >= max,
+      onclick: () => {
+        state.open = { ...blank, visible: true };
+        items.unshift(state.open);
+        touch();
+        renderMain();
+      },
+    },
+    'Thêm ' + title.toLowerCase(),
+  );
   return [
-    h('header', {}, h('h1', {}, 'Nội dung trang'), h('p', { className: 'hint' }, 'Chữ ở đầu trang, phần thi công, hỏi đáp và phần nhận báo giá.')),
+    h('div', { className: 'row end collection-head' }, h('h2', {}, title + ' (' + items.length + ')'), add),
+    ...items.map((item, index) =>
+      entry({
+        key: item,
+        list: items,
+        index,
+        title: item.title || 'Chưa đặt tên',
+        subtitle: item.duration || (item.home ? 'Hiện ở trang chủ' : item.id || item.text || ''),
+        media:
+          'image' in item &&
+          h('img', { className: 'thumb', alt: '', src: item.thumb || item.image || '/img/icon.svg', loading: 'lazy' }),
+        body: () => [
+          field('Tiêu đề', item, 'title', { span: 6, max: 'model' in item ? 60 : 120 }),
+          ...fields(item),
+          h(
+            'div',
+            { className: 'row end' },
+            toggle('Hiện trên trang', item, 'visible', renderMain),
+            removeButton('Xóa mục', () => {
+              items.splice(index, 1);
+              state.open = null;
+              touch();
+              renderMain();
+            }),
+          ),
+        ],
+      }),
+    ),
+  ];
+}
+
+function galleryPage() {
+  const { steps } = state.draft;
+  const videos = state.media === 'videos';
+  return [
+    pageHeader('Thư viện thi công', 'Chọn một mục để chỉnh sửa. Dùng mũi tên để đổi thứ tự trong mỗi nhóm.'),
+    panel('Hiển thị', field('Tiêu đề', steps, 'title', { max: 120 }), toggle('Hiện phần thi công', steps, 'visible')),
+    h(
+      'div',
+      { className: 'row' },
+      ...[
+        ['photos', 'Ảnh công trình'],
+        ['videos', 'Video thi công'],
+      ].map(([key, label]) =>
+        h(
+          'button',
+          {
+            className: 'button ' + (videos === (key === 'videos') ? 'main' : ''),
+            onclick: () => {
+              state.media = key;
+              renderMain();
+            },
+          },
+          label,
+        ),
+      ),
+    ),
+    ...(videos
+      ? collection('Video', steps.videos, { title: '', src: '', image: '', duration: '' }, 100, (item) => [
+          h('p', { className: 'hint' }, 'MP4 tối đa 40 MB. Ảnh bìa được lấy từ video, có thể đổi bên dưới.'),
+          uploadVideo(item),
+          toggle('Xếp vào mục Hướng dẫn', item, 'guide'),
+          imageField(item, 'image', 'Đổi ảnh bìa'),
+          field('Thời lượng', item, 'duration', { span: 6, max: 10 }),
+        ])
+      : collection('Ảnh', steps.items, { title: '', image: '', thumb: '', text: '', home: false }, 300, (item) => [
+          imageField(item),
+          toggle('Hiện ở trang chủ (tối đa 6 ảnh đầu được chọn)', item, 'home'),
+          field('Mô tả ở trang chủ', item, 'text', { span: 6, rows: 2, max: 240 }),
+        ])),
+  ];
+}
+
+function samplesPage() {
+  return [
+    pageHeader(
+      'Ảnh và mẫu 3D',
+      'Khi có dòng ống đang hiện, trang chủ ưu tiên mô hình dòng ống. Mỗi mẫu phụ kiện có ảnh thật và một kiểu 3D hoặc chỉ dùng ảnh.',
+    ),
+    ...collection(
+      'Mẫu',
+      state.draft.hero.samples,
+      { title: '', model: -1, image: '', thumb: '', length: 100, color: '#e4ddcf' },
+      12,
+      (item) => [
+        imageField(item, 'image', 'Đổi ảnh thật'),
+        imageField(item, 'thumb', 'Đổi ảnh thu nhỏ', true),
+        field('Kiểu hiển thị', item, 'model', {
+          options: [
+            [-1, 'Chỉ ảnh thật'],
+            [0, 'Cút 90°'],
+            [1, 'Chếch 120°'],
+            [2, 'Ống tránh'],
+          ],
+        }),
+        grid(
+          field('Màu 3D', item, 'color', { type: 'color' }),
+          field('Chiều dài nhánh (%)', item, 'length', { type: 'number', hint: 'Từ 40 đến 180, mặc định 100.' }),
+        ),
+      ],
+    ),
+  ];
+}
+
+function policiesPage() {
+  return [
+    pageHeader('Chính sách', 'Trang đang hiện sẽ được liên kết ở chân website. Cách một dòng trống để chia đoạn.'),
+    ...collection('Chính sách', state.draft.policies, { title: '', body: '', id: '' }, 30, (item) => [
+      field('Đường dẫn sau /chinh-sach/', item, 'id', {
+        span: 6,
+        max: 60,
+        hint: 'Để trống để tạo từ tiêu đề. Đổi đường dẫn sẽ làm liên kết cũ ngừng hoạt động.',
+      }),
+      field('Nội dung', item, 'body', { span: 6, rows: 12, max: 30000 }),
+    ]),
+  ];
+}
+
+function translationsPage() {
+  const { translations, site, hero, shop, products, steps, faq, contact, policies } = state.draft;
+  const phrases = [
+    site.tagline,
+    site.notice,
+    site.hours,
+    site.seoTitle,
+    site.seoDescription,
+    ...hero.title.split(/(?<=[,.;:])\s+/),
+    hero.text,
+    hero.cta,
+    ...hero.samples.map((s) => s.title),
+    shop.title,
+    shop.text,
+    ...products.flatMap((p) => [p.name, p.description, p.unit, p.category]),
+    steps.title,
+    ...steps.items.flatMap((i) => [i.title, i.text]),
+    ...steps.videos.map((v) => v.title),
+    faq.title,
+    ...faq.items.flatMap((i) => [i.q, i.a]),
+    contact.title,
+    contact.text,
+    ...contact.benefits,
+    ...policies.flatMap((p) => [p.title, ...p.body.split(/\n\s*\n/)]),
+  ]
+    .filter(Boolean)
+    .map((s) => s.trim());
+  const search = h('input', { type: 'search', placeholder: 'Tìm câu tiếng Việt hoặc tiếng Anh', ariaLabel: 'Tìm bản dịch' });
+  const results = h('div', { className: 'translation-list' });
+  const show = () => {
+    const lookup = new Map(translations.map((t) => [t.vi, t.en]));
+    const keys = [...new Set([...lookup.keys(), ...phrases, ...Object.keys(english)])];
+    const query = search.value.trim().toLowerCase();
+    const fallback = (key) => (Object.hasOwn(english, key) ? english[key] : '');
+    const matches = keys.filter((k) => (k + ' ' + (lookup.get(k) || fallback(k))).toLowerCase().includes(query));
+    results.replaceChildren(
+      ...matches.map((vi) => {
+        const input = h('textarea', {
+          rows: 2,
+          value: lookup.get(vi) ?? fallback(vi),
+          placeholder: 'Chưa dịch',
+          maxLength: 30000,
+          ariaLabel: vi,
+          oninput: () => {
+            const row = translations.find((t) => t.vi === vi);
+            if (!input.value.trim()) {
+              if (row) translations.splice(translations.indexOf(row), 1);
+            } else if (row) row.en = input.value;
+            else translations.push({ vi, en: input.value });
+            touch();
+          },
+        });
+        return h(
+          'div',
+          { className: 'translation-row' },
+          h('span', {}, vi),
+          input,
+          h(
+            'button',
+            {
+              className: 'button small',
+              onclick: () => {
+                const index = translations.findIndex((t) => t.vi === vi);
+                if (index >= 0) translations.splice(index, 1);
+                touch();
+                show();
+              },
+            },
+            Object.hasOwn(english, vi) ? 'Mặc định' : 'Xóa',
+          ),
+        );
+      }),
+    );
+  };
+  search.oninput = show;
+  show();
+  const vi = h('textarea', { placeholder: 'Nguyên văn tiếng Việt', rows: 2, maxLength: 30000 });
+  const en = h('textarea', { placeholder: 'Bản tiếng Anh', rows: 2, maxLength: 30000 });
+  return [
+    pageHeader(
+      'Nội dung tiếng Anh',
+      'Bản dịch áp dụng cho các đoạn chữ trùng khớp. Các bản dịch tùy chỉnh được gửi tới trình duyệt, chỉ nhập nội dung công khai.',
+    ),
+    panel(
+      'Thêm hoặc cập nhật bản dịch',
+      h(
+        'div',
+        { className: 'translation-row' },
+        vi,
+        en,
+        h(
+          'button',
+          {
+            className: 'button small',
+            onclick: () => {
+              const key = vi.value.trim(),
+                value = en.value.trim();
+              if (!key || !value) return alert('Nhập đủ hai ngôn ngữ.');
+              const row = translations.find((t) => t.vi === key);
+              if (row) row.en = value;
+              else translations.unshift({ vi: key, en: value });
+              vi.value = en.value = search.value = '';
+              touch();
+              show();
+            },
+          },
+          'Áp dụng',
+        ),
+      ),
+    ),
+    panel('Từ điển', h('label', { className: 'f' }, search), results),
+  ];
+}
+
+function importButton(products) {
+  const input = h('input', {
+    type: 'file',
+    hidden: true,
+    accept: '.xlsx',
+    onchange: async () => {
+      const [file] = input.files;
+      if (!file) return;
+      input.value = '';
+      try {
+        const { readProducts } = await import('./import.js');
+        const result = await readProducts(file, products);
+        if (
+          !confirm(
+            `Thêm ${result.added} và cập nhật ${result.updated} phụ kiện theo mã? Ảnh hiện tại và sản phẩm ngoài bảng được giữ lại. Bấm Lưu thay đổi sau khi kiểm tra.`,
+          )
+        )
+          return;
+        state.draft.products = result.products;
+        state.open = null;
+        touch();
+        renderMain();
+      } catch (err) {
+        alert(err.message);
+      }
+    },
+  });
+  return h('div', {}, input, h('button', { className: 'button', onclick: () => input.click() }, 'Nhập Excel'));
+}
+
+function backupPage() {
+  const status = h('p', { role: 'status', className: 'message' });
+  const download = h('button', { className: 'button main', onclick: () => run() }, 'Tải bản sao');
+  const input = h('input', {
+    type: 'file',
+    hidden: true,
+    accept: '.apec',
+    onchange: () => {
+      if (input.files[0]) run(input.files[0]);
+      input.value = '';
+    },
+  });
+  const restore = h('button', { className: 'button', onclick: () => input.click() }, 'Khôi phục từ tệp');
+  async function run(file) {
+    if (isDirty()) return (status.textContent = 'Lưu hoặc bỏ thay đổi trước khi tiếp tục.');
+    download.disabled = restore.disabled = true;
+    status.textContent = 'Đang đọc dữ liệu…';
+    try {
+      const { restoreBackup, downloadBackup } = await import('./backup.js');
+      if (!file) return await downloadBackup(api, status);
+      const result = await restoreBackup(api, file, status);
+      if (!result) return (status.textContent = 'Đã hủy khôi phục.');
+      state.message = [result, 'good'];
+      state.draft = null;
+      await start();
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      download.disabled = restore.disabled = false;
+    }
+  }
+  return [
+    pageHeader(
+      'Sao lưu và khôi phục',
+      'Chỉ sử dụng tệp từ nguồn tin cậy. Bản sao có thông tin khách hàng, cần lưu ở nơi riêng tư.',
+    ),
+    panel(
+      'Dữ liệu website',
+      h(
+        'p',
+        { className: 'hint' },
+        'Bao gồm nội dung đã lưu, tệp đang được sử dụng do quản trị viên tải lên và các yêu cầu báo giá. Tệp đi kèm mã nguồn, mật khẩu và phiên đăng nhập không nằm trong bản sao.',
+      ),
+      h('div', { className: 'row' }, download, input, restore),
+      status,
+    ),
+  ];
+}
+
+function contentPage() {
+  const { hero, faq, contact } = state.draft;
+  return [
+    h('header', {}, h('h1', {}, 'Nội dung trang'), h('p', { className: 'hint' }, 'Chữ ở đầu trang, hỏi đáp và phần nhận báo giá.')),
     panel('Đầu trang', grid(field('Tiêu đề lớn', hero, 'title', { span: 6, max: 120 }), field('Đoạn giới thiệu', hero, 'text', { span: 6, rows: 3, max: 400 }), field('Chữ trên nút chính', hero, 'cta', { max: 40 }))),
-    panel('Thi công thực tế', grid(field('Tiêu đề', steps, 'title', { span: 6, max: 120 })), toggle('Hiện trên trang', steps, 'visible'),
-      listEditor(steps.items, { max: 6, addLabel: 'Thêm ảnh thi công', blank: { title: '', text: '', image: '' }, fields: [['Tiêu đề ảnh', 'title', { max: 60 }], ['Mô tả', 'text', { rows: 2, max: 240 }]] })),
     panel('Hỏi đáp', grid(field('Tiêu đề', faq, 'title', { span: 6, max: 120 })), toggle('Hiện trên trang', faq, 'visible'),
       listEditor(faq.items, { max: 30, addLabel: 'Thêm câu hỏi', blank: { q: '', a: '' }, fields: [['Câu hỏi', 'q', { max: 200 }], ['Trả lời', 'a', { rows: 3, max: 1000 }]] })),
-    panel('Nhận báo giá', grid(field('Tiêu đề', contact, 'title', { span: 6, max: 120 }), field('Dòng giới thiệu', contact, 'text', { span: 6, rows: 2, max: 300 }))),
+    panel('Nhận báo giá', grid(field('Tiêu đề', contact, 'title', { span: 6, max: 120 }), field('Dòng giới thiệu', contact, 'text', { span: 6, rows: 2, max: 300 }),
+      ...[0,1,2].map(i=>field('Tiện ích ' + (i+1),contact.benefits,i,{span:2,max:100,hint:'Để trống để ẩn.'})))),
   ];
 }
 
@@ -600,7 +1084,9 @@ function sitePage() {
   const { site } = state.draft;
   return [
     h('header', {}, h('h1', {}, 'Thông tin cửa hàng'), h('p', { className: 'hint' }, 'Hiện khi khách bấm nút Liên hệ trên đầu trang, và ở cuối trang. Ô nào để trống thì không hiện.')),
+    panel('Nhận diện',imageField(site,'logo','Đổi logo',true),imageField(site,'favicon','Đổi favicon',true)),
     panel('Liên hệ', grid(
+      field('Liên kết TikTok', site, 'tiktok', { span:6, max:150, hint:'https://www.tiktok.com/@ten hoặc để trống để ẩn.' }),
       field('Tên cửa hàng', site, 'name', { max: 60 }), field('Dòng mô tả ngắn', site, 'tagline', { max: 100 }),
       field('Số điện thoại', site, 'phone', { type: 'tel', max: 30 }), field('Số Zalo', site, 'zalo', { type: 'tel', max: 30 }),
       field('Email', site, 'email', { type: 'email', max: 120 }), field('Giờ mở cửa', site, 'hours', { max: 120 }),
@@ -630,6 +1116,11 @@ function accountPage() {
 }
 
 const PAGES = {
+  gallery: ['Thư viện thi công',galleryPage],
+  samples: ['Ảnh và mẫu 3D',samplesPage],
+  policies: ['Chính sách',policiesPage],
+  translations: ['Tiếng Anh',translationsPage],
+  backup: ['Sao lưu',backupPage],
   quotes: ['Yêu cầu báo giá', quotesPage],
   lines: ['Dòng ống', linesPage],
   products: ['Phụ kiện', productsPage],
@@ -639,8 +1130,8 @@ const PAGES = {
 };
 const NAV_GROUPS = [
   ['Vận hành', ['quotes']],
-  ['Nội dung', ['lines', 'products', 'content', 'site']],
-  ['Hệ thống', ['account']],
+  ['Nội dung', ['lines', 'products', 'gallery', 'samples', 'content', 'policies', 'translations', 'site']],
+  ['Hệ thống', ['backup', 'account']],
 ];
 
 // ---------- Khung ----------
@@ -648,6 +1139,11 @@ let mainBox;
 let saveBox;
 
 const paths = {
+  gallery: 'M3 4h18v16H3z M3 16l6-6 4 4 3-3 5 5 M15 8h1',
+  samples: 'M12 2l10 5v10l-10 5-10-5V7z M2 7l10 5 10-5 M12 12v10',
+  policies: 'M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 12l3 3 5-6',
+  translations: 'M2 5h12M8 2v3M4 8l7 8M12 5Q10 14 2 18M12 21l5-13 5 13M14 17h6',
+  backup: 'M4 9a9 9 0 1 1 1 9 M4 3v6h6M12 7v6l3 2',
   quotes: 'M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5',
   lines: 'M3 4h8a9 9 0 0 1 9 9v8h-7v-8a2 2 0 0 0-2-2H3z M6 4v7m7 7h7',
   products: 'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
@@ -705,6 +1201,7 @@ function themeButton() {
 }
 
 function render() {
+  document.querySelector('link[rel="icon"]').href = state.saved.site.favicon || '/img/icon.svg?v=apec';
   const fresh = state.quotes.filter((q) => q.status === 'new').length;
   const entering = state.animatePage;
   state.animatePage = false;
@@ -725,7 +1222,7 @@ function render() {
     h('div', { className: 'shell' },
       h('nav', { className: `side${state.menuOpen ? ' open' : ''}`, ariaLabel: 'Quản trị' },
         h('div', { className: 'side-brand' },
-          h('img', { src: '/img/icon.svg', alt: '', width: 36, height: 36 }),
+          h('img', { src: state.saved.site.favicon || '/img/icon.svg', alt: '', width: 36, height: 36 }),
           h('div', {}, h('strong', {}, state.saved.site.name || 'Quản trị'), h('span', {}, 'Bảng quản trị'))),
         ...NAV_GROUPS.flatMap(([group, ids]) => [h('p', { className: 'side-group' }, group), ...ids.map(navButton)]),
         h('a', { className: 'push', href: '/', target: '_blank', rel: 'noopener' }, glyph('external'), 'Mở trang web'),
@@ -749,6 +1246,7 @@ function renderSaveBar() {
   const [text, tone] = state.message;
   if (!dirty && !text) return saveBox.replaceChildren();
   const save = h('button', { type: 'button', className: 'button main', onclick: async () => {
+    if (pendingUploads) return alert('Đợi tải xong ảnh và video trước khi lưu.');
     save.disabled = true;
     try {
       state.saved = await api('/content', { method: 'PUT', body: state.draft });
@@ -773,7 +1271,14 @@ function renderSaveBar() {
 async function preview() {
   let page;
   try {
-    page = await api('/preview', { method: 'POST', body: state.draft });
+    const route = { gallery:'/thi-cong', products:'/phu-kien', policies:'/chinh-sach/:id' }[state.page] || '/';
+    const params = new URLSearchParams({route});
+    if (state.page === 'policies') {
+      const policies = state.draft.policies;
+      const chosen = policies.includes(state.open) ? state.open : policies.find(p => p.visible);
+      params.set('policy', policies.indexOf(chosen));
+    }
+    page = await api('/preview?' + params, { method: 'POST', body: state.draft });
   } catch (error) {
     state.message = [error.message, 'bad'];
     return renderSaveBar();
@@ -821,7 +1326,7 @@ async function start() {
 }
 
 addEventListener('beforeunload', (event) => {
-  if (state.draft && isDirty()) event.preventDefault();
+  if (pendingUploads || (state.draft && isDirty())) event.preventDefault();
 });
 
 start().catch((error) => {

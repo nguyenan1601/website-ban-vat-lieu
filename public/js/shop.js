@@ -50,6 +50,36 @@ export function startShop(data) {
   const cartBox = document.querySelector('[data-cart]');
   const emptyMessage = cartBox?.firstElementChild;
   const strip = document.querySelector('[data-quote-strip]');
+  const quoteForm = document.querySelector('[data-quote-form]');
+  const minimumHint = quoteForm?.querySelector('[data-min-order]');
+  const submit = quoteForm?.querySelector('[type=submit]');
+  let sending = false;
+
+  function updateMinimum() {
+    const minimum = Number(minimumHint.dataset.minOrder);
+    const shortages = [];
+    const groups = new Map();
+    for (const item of cart) {
+      const line = item.type === 'line' && lines.get(item.id);
+      const product = products.get(item.id);
+      const key = line ? `line:${line.id}` : product.groupKey;
+      if (!groups.has(key)) groups.set(key, {
+        name: t(line ? line.name : product.groupName),
+        unit: line ? line.unitName : product.unit, quantity: 0,
+      });
+      groups.get(key).quantity += line ? Math.ceil(item.qty / line.unitLength) : Number(item.qty);
+    }
+    for (const { name, unit, quantity } of groups.values()) {
+      if (quantity >= minimum) continue;
+      shortages.push(isEnglish() ? `${name}: add ${minimum - quantity} more.`
+        : `${name}: cần thêm ${minimum - quantity} ${unit}.`);
+    }
+    minimumHint.hidden = !shortages.length;
+    minimumHint.textContent = !shortages.length ? '' : isEnglish()
+      ? `Minimum order is ${minimum} units per product line. Please adjust your order: ${shortages.join(' ')}`
+      : `Đặt tối thiểu ${minimum} cái cho mỗi dòng sản phẩm. Vui lòng tăng số lượng để đặt lại: ${shortages.join(' ')}`;
+    submit.disabled = sending || !cart.length || shortages.length > 0 || !!cartBox.querySelector('input:invalid');
+  }
 
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
@@ -79,7 +109,7 @@ export function startShop(data) {
     }
     const rows = cart.map((item) => ({ item, ...describe(item) }));
     const total = () => (rows.every((r) => r.total) ? money(rows.reduce((acc, r) => acc + r.total, 0)) : t('Giá liên hệ'));
-    // Nút Báo giá trên thanh đầu trang luôn cho biết đang tạm tính bao nhiêu.
+    // Nút Báo giá trên thanh đầu trang luôn cho biết tổng tiền hiện tại.
     const showTotal = () => {
       const label = document.querySelector('[data-cart-total]');
       label.textContent = cart.length ? total() : '';
@@ -89,13 +119,16 @@ export function startShop(data) {
     if (strip) {
       const count = cart.length;
       strip.classList.toggle('has-items', count > 0);
-      strip.querySelector('[data-strip-count]').textContent = !count ? t('Cần báo giá cho công trình?')
+      strip.querySelector('[data-strip-count]').textContent = !count ? t('Cần báo giá số lượng lớn?')
         : isEnglish() ? `${count} ${count > 1 ? 'items' : 'item'} selected` : `Đã chọn ${count} mặt hàng`;
-      strip.querySelector('[data-strip-total]').textContent = count ? (rows.every((r) => r.total) ? `${t('Tạm tính')}: ` : '') + total()
-        : t('Chọn phụ kiện hoặc gửi nhu cầu, APEC sẽ gọi lại.');
+      strip.querySelector('[data-strip-total]').textContent = count ? (rows.every((r) => r.total) ? `${t('Tổng tiền')}: ` : '') + total()
+        : t('Liên hệ hotline và Zalo để nhận giá tốt nhất.');
     }
     if (!cartBox) return;
-    if (!cart.length) return cartBox.replaceChildren(emptyMessage);
+    if (!cart.length) {
+      cartBox.replaceChildren(emptyMessage);
+      return updateMinimum();
+    }
     const sum = el('span', { ariaLive: 'polite' });
     const updateSum = () => {
       sum.textContent = total();
@@ -133,7 +166,8 @@ export function startShop(data) {
       }),
     );
     updateSum();
-    cartBox.replaceChildren(list, el('p', { className: 'cart-total' }, el('span', { textContent: t('Tạm tính') }), sum));
+    cartBox.replaceChildren(list, el('p', { className: 'cart-total' }, el('span', { textContent: t('Tổng tiền') }), sum));
+    updateMinimum();
   }
 
   function addToCart(item) {
@@ -168,7 +202,7 @@ export function startShop(data) {
       find('price').textContent = size.price ? money(size.price) : t('Giá liên hệ');
       find('spec').textContent = `Ø${size.d}, ${isEnglish() ? 'wall' : 'dày'} ${decimal(size.wall)} mm, PN${decimal(size.pn)}`;
       const wanted = Number(meters.value);
-      if (!(wanted >= 1)) return find('estimate').replaceChildren(t('Nhập số mét để xem tạm tính.'));
+      if (!(wanted >= 1)) return find('estimate').replaceChildren(t('Nhập số mét để xem tổng tiền.'));
       const units = Math.ceil(wanted / line.unitLength);
       find('estimate').replaceChildren(
         `${units} ${line.unitName} ${decimal(line.unitLength)} m, ${isEnglish() ? 'approx.' : 'khoảng'} `,
@@ -276,7 +310,7 @@ export function startShop(data) {
       for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.gallery === type));
       let count = 0;
       for (const item of grid.children) {
-        const matches = type === 'all' || item.classList.contains('clips') === (type === 'video');
+        const matches = type === 'all' || type === (item.dataset.galleryType || 'anh-cong-trinh');
         if (matches) count++;
         item.hidden = !matches || (!expanded && count > 8);
       }
@@ -366,7 +400,6 @@ export function startShop(data) {
     }
   });
   saveCart();
-  const quoteForm = document.querySelector('[data-quote-form]');
   if (quoteForm) startQuoteForm(quoteForm);
 
   // ---------- Gửi yêu cầu ----------
@@ -383,6 +416,7 @@ export function startShop(data) {
       say(text, 'bad');
     };
     form.addEventListener('input', (event) => {
+      if (cartBox.contains(event.target)) updateMinimum();
       event.target.removeAttribute('aria-invalid');
       say('', '');
     });
@@ -391,11 +425,10 @@ export function startShop(data) {
       const { name, phone, address, note, website } = form.elements;
       const invalidQty = cartBox.querySelector('input:invalid');
       if (invalidQty) return fail(invalidQty, 'Nhập số lượng nguyên từ 1 đến 1.000.000.');
+      if (submit.disabled) return;
       if (!name.value.trim()) return fail(name, 'Nhập tên để cửa hàng biết gọi cho ai.');
       if (!/^\d{9,12}$/.test(phone.value.replace(/\D/g, ''))) return fail(phone, 'Nhập số điện thoại có 9 đến 12 chữ số.');
-      if (!cart.length && !note.value.trim()) return fail(note, 'Danh sách đang trống. Chọn hàng ở trên hoặc ghi thứ bạn cần vào đây.');
-
-      const submit = form.querySelector('[type=submit]');
+      sending = true;
       submit.disabled = true;
       say('Đang gửi…', '');
       try {
@@ -413,7 +446,8 @@ export function startShop(data) {
       } catch (error) {
         say(error instanceof TypeError ? 'Không kết nối được. Kiểm tra mạng rồi gửi lại.' : error.message, 'bad');
       } finally {
-        submit.disabled = false;
+        sending = false;
+        updateMinimum();
       }
     });
     document.addEventListener('localechange', () => {

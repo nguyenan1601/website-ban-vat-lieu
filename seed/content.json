@@ -79,7 +79,7 @@
       "category": "D32",
       "description": "AP02/32 · Có đầu nong. Chuyển hướng ống theo góc xiên.",
       "unit": "cái",
-      "price": 14951,
+      "price": 14950,
       "image": "/img/apec/chech.webp",
       "visible": true
     },
@@ -115,11 +115,31 @@
     },
     {
       "id": "vai-bo",
-      "name": "Vai bò chữ U vượt dầm",
-      "category": "Vượt dầm",
+      "name": "Vai bò chữ U vượt dầm D20",
+      "category": "D20",
       "description": "Ghép từ 4 chếch 120° để đưa tuyến ống qua dầm.",
       "unit": "bộ",
-      "price": 0,
+      "price": 21444,
+      "image": "/img/apec/vai.webp",
+      "visible": true
+    },
+    {
+      "id": "vai-bo-25",
+      "name": "Vai bò chữ U vượt dầm D25",
+      "category": "D25",
+      "description": "Ghép từ 4 chếch 120° để đưa tuyến ống qua dầm.",
+      "unit": "bộ",
+      "price": 30000,
+      "image": "/img/apec/vai.webp",
+      "visible": true
+    },
+    {
+      "id": "vai-bo-32",
+      "name": "Vai bò chữ U vượt dầm D32",
+      "category": "D32",
+      "description": "Ghép từ 4 chếch 120° để đưa tuyến ống qua dầm.",
+      "unit": "bộ",
+      "price": 59800,
       "image": "/img/apec/vai.webp",
       "visible": true
     }
@@ -155,7 +175,7 @@
       },
       {
         "q": "APEC phục vụ những công trình nào?",
-        "a": "APEC Technology sản xuất phụ kiện ống điện PVC và thi công cơ điện cho nhà dân dụng và tòa nhà cao tầng."
+        "a": "APEC Technology sản xuất phụ kiện ống điện PVC, thi công cơ điện, năng lượng mặt trời cho các tòa nhà cao tầng và nhà xưởng công nghiệp."
       },
       {
         "q": "Cần gửi gì để nhận báo giá?",
@@ -164,7 +184,7 @@
     ]
   },
   "contact": {
-    "title": "Nhận tư vấn và báo giá",
+    "title": "Xác nhận đặt hàng",
     "text": "Để lại số điện thoại và ghi số lượng theo từng mã. APEC sẽ liên hệ để xác nhận nhu cầu."
   }
 }

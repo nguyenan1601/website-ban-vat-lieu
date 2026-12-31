@@ -63,7 +63,7 @@
 .dark .contact { --bg: var(--deep) !important; }
 .dark .filters button[aria-pressed='true'] { background: var(--pick); color: var(--deep); }
 .dark .contact-menu:not([open]) summary { box-shadow: 0 0 0 3px var(--pick), 0 10px 26px -6px #000a; }
-.dark .apec-logo img, .footer-brand .apec-logo img { filter: contrast(.36) brightness(1.95) saturate(2); }
+.dark .apec-logo:not(.custom-logo) img, .footer-brand .apec-logo:not(.custom-logo) img { filter: contrast(.36) brightness(1.95) saturate(2); }
 @media (prefers-reduced-motion: reduce) {
   .preferences button::before, .preferences svg { transition: none; }
 }

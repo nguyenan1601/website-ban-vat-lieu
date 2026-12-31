@@ -1,4 +1,4 @@
-const english = {
+export const english = {
   "Mã lỗi": "Error",
   "Các trang mã lỗi": "Error pages",
   "Tải lại trang": "Reload page",
@@ -26,8 +26,10 @@ const english = {
   "Địa chỉ có thể đã đổi hoặc sản phẩm không còn bán.": "The address may have changed or the product is no longer available.",
   "Về trang chủ": "Back to home",
   "Danh sách phụ kiện": "All fittings",
-  "Ảnh công trình": "Project photos",
+  "Ảnh thi công": "Installation photos",
   "Video thi công": "Installation videos",
+  "Hướng dẫn": "Guides",
+  "Hướng dẫn chọn phụ kiện ống điện APEC": "How to choose APEC electrical conduit fittings",
   "Xem ảnh và video": "View photos and videos",
   "Đóng video": "Close video",
   "Đi ống dưới mái thép": "Conduits under a steel roof",
@@ -66,8 +68,8 @@ const english = {
   "Giảm số lượng": "Decrease quantity",
   "Tăng số lượng": "Increase quantity",
   "Phụ kiện liên quan": "Related fittings",
-  "Cần báo giá cho công trình?": "Need a quote for your project?",
-  "Chọn phụ kiện hoặc gửi nhu cầu, APEC sẽ gọi lại.": "Pick fittings or tell us what you need and APEC will call you back.",
+  "Cần báo giá số lượng lớn?": "Need a bulk quote?",
+  "Liên hệ hotline và Zalo để nhận giá tốt nhất.": "Call our hotline or message us on Zalo for the best price.",
   "Danh sách đang trống.": "Your list is empty.",
   "Chọn phụ kiện": "Browse fittings",
   "Tiếng Anh": "English",
@@ -78,6 +80,7 @@ const english = {
   "Phụ kiện": "Fittings",
   "Hình ảnh": "Photos",
   "Thi công": "Installation",
+  "Ảnh công trình": "Project photos",
   "Hỏi đáp": "FAQ",
   "Liên hệ": "Contact",
   "Liên hệ tư vấn": "Contact us",
@@ -114,11 +117,13 @@ const english = {
   "Danh sách đang trống. Chọn phụ kiện ở trên hoặc ghi nhu cầu vào ô ghi chú.": "Your list is empty. Add fittings above or describe what you need in the notes.",
   "Tên của bạn": "Your name",
   "Số điện thoại": "Phone number",
-  "Địa chỉ công trình": "Project address",
+  "Địa chỉ": "Address",
   "Ghi chú": "Notes",
-  "Gửi yêu cầu báo giá": "Request a quote",
+  "Đặt hàng": "Place order",
+  "Giỏ hàng": "Cart",
+  "Gửi yêu cầu đặt hàng": "Submit order request",
   "Video thi công ống điện trên trần": "Ceiling conduit installation video",
-  "Văn phòng": "Office",
+  "Xưởng sản xuất": "Factory",
   "Giờ làm việc": "Business hours",
   "Xem bản đồ": "View map",
   "Về đầu trang": "Back to top",
@@ -128,7 +133,7 @@ const english = {
   "Báo giá chi tiết": "Itemized quote",
   "Xác nhận qua điện thoại": "Phone confirmation",
   "Gọi": "Call",
-  "Tạm tính": "Subtotal",
+  "Tổng tiền": "Total",
   "Đã thêm": "Added",
   "Dùng cho": "Application",
   "Nhiệt độ nước": "Water temperature",
@@ -143,7 +148,7 @@ const english = {
   "Áp suất": "Pressure",
   "Giá mỗi mét": "Price per metre",
   "Giá liên hệ": "Ask for price",
-  "Nhập số mét để xem tạm tính.": "Enter the length in metres for an estimate.",
+  "Nhập số mét để xem tổng tiền.": "Enter the length in metres to see the total.",
   "Nhập số lượng nguyên từ 1 đến 1.000.000.": "Enter a whole number from 1 to 1,000,000.",
   "Nhập tên để cửa hàng biết gọi cho ai.": "Enter your name.",
   "Nhập số điện thoại có 9 đến 12 chữ số.": "Enter a phone number with 9 to 12 digits.",
@@ -175,10 +180,12 @@ const english = {
   "Khi nào dùng ống tránh, khi nào dùng vai bò?": "When should I use an offset or a beam bypass?",
   "Ống tránh giúp một tuyến ống đi qua tuyến khác tại điểm giao. Vai bò chữ U dùng để đưa ống qua dầm.": "An offset lets one conduit cross another. A U-shaped bypass takes the conduit around a beam.",
   "APEC phục vụ những công trình nào?": "What types of projects does APEC handle?",
-  "APEC Technology sản xuất phụ kiện ống điện PVC và thi công cơ điện cho nhà dân dụng và tòa nhà cao tầng.": "APEC Technology manufactures PVC electrical conduit fittings and provides mechanical and electrical installation services for homes and high-rise buildings.",
+  "APEC Technology sản xuất phụ kiện ống điện PVC, thi công cơ điện, năng lượng mặt trời cho các tòa nhà cao tầng và nhà xưởng công nghiệp.": "APEC Technology manufactures PVC electrical conduit fittings and provides MEP and solar installation services for high-rise buildings and industrial factories.",
   "Cần gửi gì để nhận báo giá?": "What do I need to request a quote?",
   "Gửi mã sản phẩm, cỡ ống và số lượng cần dùng. Nếu chưa rõ loại phụ kiện, bạn có thể gửi ảnh vị trí thi công qua Zalo để được tư vấn.": "Send the product code, conduit size and quantity. If you need help choosing a fitting, send us a photo of the installation area via Zalo.",
   "Nhận tư vấn và báo giá": "Get advice and a quote",
+  "Xác nhận đặt hàng": "Confirm your order",
+  "Đặt tối thiểu 10 cái cho mỗi dòng sản phẩm.": "Order at least 10 units per product line.",
   "Để lại số điện thoại và ghi số lượng theo từng mã. APEC sẽ liên hệ để xác nhận nhu cầu.": "Leave your phone number and the quantity for each product code. APEC will contact you to confirm the details."
 };
 
@@ -204,7 +211,8 @@ function translate(value) {
 
 export const t = value => isEnglish() ? translate(value) : value;
 
-export function startPreferences() {
+export function startPreferences(translations = []) {
+  for (const {vi, en} of translations) Object.defineProperty(english, vi, { value: en, configurable: true });
   const language = document.querySelector('[data-language]');
   const theme = document.querySelector('[data-theme]');
   // Keep the original server text so switching back preserves custom content and form state.
