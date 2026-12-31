@@ -1,3 +1,4 @@
+import { renderSVG } from 'uqr';
 import { errorPage } from './errors.js';
 import { decimal, money, textColorOn } from './format.js';
 import { bypass, conduitShape } from './conduit.js';
@@ -61,7 +62,7 @@ function header({ site, lines, steps, faq, shop, products }, route) {
         ${link('/', 'Trang chủ')}
         ${lines.length > 2 ? html`<a href="/#${lines[0].id}">Dòng ống</a>` : lines.map((l) => html`<a href="/#${l.id}">${l.name}</a>`)}
         ${shop.visible && products.length > 0 && link('/phu-kien', 'Phụ kiện')}
-        ${steps.visible && steps.items.length > 0 && link('/thi-cong', 'Hình ảnh')}
+        ${steps.visible && steps.items.length > 0 && link('/thi-cong', 'Thi công')}
         ${faq.visible && faq.items.length > 0 && link('/hoi-dap', 'Hỏi đáp')}
       </nav>
       <div class="preferences">
@@ -339,29 +340,23 @@ const projectVideos = [
   [8, 'Bộ ống tránh', '0:10'],
 ];
 
-function projectGallery() {
+function projectGallery(items) {
   return html`<div class="wrap project-gallery">
-    <section id="video">
-      <h2>Video thi công</h2>
-      <ul class="gallery-grid clips">
-        ${projectVideos.map(([id, title, duration]) => html`<li>
+    <ul class="gallery-grid">
+        ${projectVideos.map(([id, title, duration]) => html`<li class="clips">
           <button type="button" data-video="/gallery/video-${id}.mp4" aria-haspopup="dialog">
             <img loading="lazy" src="/gallery/poster-${id}.webp" alt="" />
             <span class="clip-time">${duration}</span><span class="clip-title">${title}</span>
           </button>
         </li>`)}
-      </ul>
-    </section>
-    <section id="anh-cong-trinh">
-      <h2>Ảnh công trình</h2>
-      <ul class="gallery-grid photos">
+        ${items.filter(i => i.image).map((i, index) => html`<li data-step>${sitePhoto(i, index === 0)}</li>`)}
         ${projectPhotos.map(([id, title]) => html`<li>
           <button class="site-photo" type="button" data-full="/gallery/photo-${id}.webp" aria-label="Phóng to ảnh ${title}">
             <img loading="lazy" src="/gallery/thumb-${id}.webp" alt="${title}" />${icon('magnifying-glass-plus')}
           </button>
         </li>`)}
-      </ul>
-    </section>
+    </ul>
+    <button type="button" class="button button-line" data-gallery-more hidden><span>Xem thêm</span><span hidden>Thu gọn</span></button>
     <dialog class="photo-dialog clip-dialog" aria-labelledby="clip-caption">
       <form method="dialog"><button aria-label="Đóng video">×</button></form>
       <video controls playsinline></video><p id="clip-caption"></p>
@@ -372,15 +367,18 @@ function projectGallery() {
 function steps({ steps: s, lines }, primary = false) {
   if (!s.visible || !s.items.length) return '';
   return html`<section class="steps" id="thi-cong">
-    ${primary ? html`<nav class="wrap gallery-links"><a href="#video">Video thi công</a><a href="#anh-cong-trinh">Ảnh công trình</a></nav>`
+    ${primary ? html`<div class="wrap filters gallery-links">
+      <button type="button" data-gallery="all" aria-pressed="true">Tất cả</button>
+      <button type="button" data-gallery="video" aria-pressed="false">Video thi công</button>
+      <button type="button" data-gallery="anh-cong-trinh" aria-pressed="false">Ảnh công trình</button>
+    </div>`
       : html`<div class="wrap gallery-links">${s.title && heading(s.title)}<a href="/thi-cong">Xem ảnh và video${icon('arrow-right')}</a></div>`}
     ${lines.length > 0 && html`<div class="stage stage-rail" data-stage="rail"></div>`}
-    <ul class="step-list">
-      ${s.items.map((i, index) => html`<li data-step>
-        ${i.image && sitePhoto(i, primary && index === 0)}
+    ${primary ? projectGallery(s.items) : html`<ul class="step-list">
+      ${s.items.map(i => html`<li data-step>
+        ${i.image && sitePhoto(i)}
         <div><h3>${i.title}</h3><p>${i.text}</p></div></li>`)}
-    </ul>
-    ${primary && projectGallery()}
+    </ul>`}
   </section>`;
 }
 
@@ -440,13 +438,31 @@ function quoteStrip(site) {
   </aside>`;
 }
 
+function quoteContact(site) {
+  const zalo = `https://zalo.me/${site.zalo}`;
+  return html`<aside class="quote-contact">
+    <h3>Liên hệ nhanh</h3>
+    <a href="${telHref(site.phone)}">${icon('phone-call')}<span>Hotline<strong>${site.phone}</strong></span></a>
+    ${site.zalo && html`<a href="${zalo}" target="_blank" rel="noopener">${ICONS.zalo}<span>Nhắn Zalo<strong>${spacePhone(site.zalo)}</strong></span>${icon('arrow-square-out')}</a>`}
+    ${site.hours && html`<div>${icon('clock')}<span>Giờ mở cửa<strong>${site.hours}</strong></span></div>`}
+    ${site.zalo && html`<a class="quote-qr" href="${zalo}" target="_blank" rel="noopener">
+      <img width="112" height="112" alt="" src="data:image/svg+xml,${encodeURIComponent(renderSVG(zalo, { border: 4 }))}" />
+      <b>Quét mã để nhắn Zalo</b>
+    </a>`}
+  </aside>`;
+}
+
 function contact({ contact: c, site, lines, shop, products }, primary = false) {
   return html`<section class="zone contact" id="bao-gia" style="${zone(HERO_BLUE)}">
-    <div class="wrap contact-grid">
+    <div class="wrap ${lines.length ? 'contact-grid' : 'contact-centered'}">
       <div class="contact-copy">
         ${heading(c.title, primary)}
         <p class="lead">${c.text}</p>
-        ${!lines.length && conduitShape('elbow')}
+        ${!lines.length && html`<ul class="quote-benefits">
+          <li>${icon('headset')}Tư vấn chọn phụ kiện</li>
+          <li>${icon('clipboard-text')}Báo giá chi tiết</li>
+          <li>${icon('phone-call')}Xác nhận qua điện thoại</li>
+        </ul>`}
         <form class="quote-form" data-quote-form novalidate>
           <template id="remove-icon">${icon('trash')}</template>
           <div class="cart" data-cart>
@@ -463,9 +479,9 @@ function contact({ contact: c, site, lines, shop, products }, primary = false) {
           <p class="form-message" data-form-message role="status"></p>
           <button class="button button-ink" type="submit">Gửi yêu cầu báo giá ${icon('paper-plane-tilt')}</button>
         </form>
+        ${!lines.length && quoteContact(site)}
       </div>
-      ${lines.length ? html`<div class="stage stage-tap" data-stage="tap"></div>`
-        : html`<video class="work-video" controls playsinline preload="none" poster="/img/apec/goc.webp" aria-label="Video thi công ống điện trên trần" src="/img/apec/thi-cong.mp4"></video>`}
+      ${lines.length > 0 && html`<div class="stage stage-tap" data-stage="tap"></div>`}
     </div>
     ${footer(site)}
   </section>`;

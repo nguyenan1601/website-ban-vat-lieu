@@ -264,6 +264,31 @@ export function startShop(data) {
 
   const clip = document.querySelector('.clip-dialog');
   if (clip) {
+    const tabs = document.querySelectorAll('[data-gallery]');
+    const grid = document.querySelector('.gallery-grid');
+    const more = document.querySelector('[data-gallery-more]');
+    const videos = grid.querySelectorAll('.clips');
+    const photos = grid.querySelectorAll('li:not(.clips)');
+    photos.forEach((photo, index) => videos[index]?.after(photo));
+    let active = 'all';
+    function showGallery(type, expanded = false) {
+      active = type;
+      for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.gallery === type));
+      let count = 0;
+      for (const item of grid.children) {
+        const matches = type === 'all' || item.classList.contains('clips') === (type === 'video');
+        if (matches) count++;
+        item.hidden = !matches || (!expanded && count > 8);
+      }
+      more.hidden = count <= 8;
+      more.setAttribute('aria-expanded', String(expanded));
+      more.firstElementChild.hidden = expanded;
+      more.lastElementChild.hidden = !expanded;
+    }
+    for (const tab of tabs) tab.addEventListener('click', () => showGallery(tab.dataset.gallery));
+    more.addEventListener('click', () => showGallery(active, more.getAttribute('aria-expanded') !== 'true'));
+    showGallery([...tabs].find(tab => '#' + tab.dataset.gallery === location.hash)?.dataset.gallery || 'all');
+
     const video = clip.querySelector('video');
     for (const button of document.querySelectorAll('[data-video]')) {
       button.addEventListener('click', () => {
