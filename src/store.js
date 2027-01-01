@@ -48,13 +48,16 @@ export function createStore(db) {
       const r = await first('SELECT id, created_at, status, data FROM quotes WHERE id = ?', id);
       return r && { ...JSON.parse(r.data), id: r.id, createdAt: r.created_at, status: r.status };
     },
-    addQuote: (quote) =>
-      run(
+    async addQuote(quote) {
+      const id = crypto.randomUUID();
+      await run(
         'INSERT INTO quotes (id, created_at, data) VALUES (?, ?, ?)',
-        crypto.randomUUID(),
+        id,
         new Date().toISOString(),
         JSON.stringify(quote),
-      ),
+      );
+      return id;
+    },
     async setQuoteStatus(id, status) {
       return (await run('UPDATE quotes SET status = ? WHERE id = ?', status, id)).meta.changes > 0;
     },

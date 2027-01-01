@@ -15,6 +15,7 @@ import {
 import { SECURITY_HEADERS } from './headers.js';
 import { renderPage, renderSitemap } from './render/page.js';
 import { robots } from './render/seo.js';
+import { notifyQuote } from './email.js';
 import { normalizeContent, normalizeQuote, restoreQuote, ValidationError } from './schema.js';
 import { MAX_VIDEO, playVideo, saveVideo } from './video.js';
 
@@ -46,6 +47,7 @@ const limitBody = (maxSize, message) =>
 /**
  * getContext(c) trả về { store, admin: { username, password }, ip, secure, siteUrl } cho mỗi yêu cầu.
  * siteUrl là tên miền chính (không bắt buộc), dùng cho địa chỉ chuẩn khi web mở được bằng nhiều tên miền.
+ * email: { apiKey, from, to } và waitUntil(promise) không bắt buộc; thiếu email thì không gửi thông báo đơn mới.
  * Cloudflare và Node cung cấp các giá trị này theo cách riêng.
  */
 export function createApp(getContext) {
@@ -127,10 +129,18 @@ export function createApp(getContext) {
     limitBody(64_000, 'Danh sách quá dài. Rút gọn ghi chú rồi gửi lại.'),
     rateLimit('quote', 8, 10, 'Bạn đã gửi nhiều lần. Đợi 10 phút rồi gửi lại, hoặc gọi điện cho cửa hàng.'),
     async (c) => {
-      const { store } = c.get('ctx');
+      const { store, email, waitUntil } = c.get('ctx');
       const body = await readJson(c);
       // Ô "website" bị ẩn với người dùng; chỉ bot mới điền.
-      if (!body.website) await store.addQuote(normalizeQuote(body, await store.getContent()));
+      if (!body.website) {
+        const quote = normalizeQuote(body, await store.getContent());
+        const id = await store.addQuote(quote);
+        // Gửi sau khi trả lời để khách không phải chờ email.
+        if (email?.apiKey && email.from && email.to) {
+          const sending = notifyQuote(email, id, quote, `${originOf(c)}/admin/`);
+          waitUntil?.(sending);
+        }
+      }
       return c.json({ ok: true }, 201);
     },
   );

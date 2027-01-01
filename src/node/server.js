@@ -10,7 +10,7 @@ import { createApp } from '../app.js';
 import { hashPassword, randomToken } from '../auth.js';
 import { SECURITY_HEADERS } from '../headers.js';
 import { createStore } from '../store.js';
-import { adminPassword, adminUser, behindProxy, databaseFile, port, root, siteUrl } from './config.js';
+import { adminPassword, adminUser, behindProxy, databaseFile, email, port, root, siteUrl } from './config.js';
 import { openDatabase } from './sqlite.js';
 
 const schema = readFileSync(path.join(root, 'migrations', '0001_init.sql'), 'utf8');
@@ -26,6 +26,7 @@ if (!adminPassword && !(await store.getAdmin())) {
 const site = createApp((c) => ({
   store,
   siteUrl,
+  email,
   admin: { username: adminUser, password: adminPassword },
   // Caddy/Nginx nối IP thật của khách vào cuối X-Forwarded-For.
   ip: (behindProxy && c.req.header('x-forwarded-for')?.split(',').at(-1).trim()) || getConnInfo(c).remote.address,

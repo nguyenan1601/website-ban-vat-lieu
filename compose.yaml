@@ -16,6 +16,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       BEHIND_PROXY: "1"
       SITE_URL: ${SITE_URL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      QUOTE_EMAIL_FROM: ${QUOTE_EMAIL_FROM:-}
+      QUOTE_EMAIL_TO: ${QUOTE_EMAIL_TO:-}
     volumes:
       - data:/app/data
     # Chỉ mở trong nội bộ VPS, dành cho người đã có sẵn Nginx. Khách vào qua Caddy.

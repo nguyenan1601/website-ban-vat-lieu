@@ -142,6 +142,7 @@ Cài Node.js 22.13 trở lên, chạy `npm install --omit=dev`, chép `.env.exam
 | `src/app.js` | Các địa chỉ web và API, dùng chung cho Cloudflare và VPS |
 | `src/worker.js`, `src/node/` | Điểm vào riêng cho Cloudflare và cho Node |
 | `Dockerfile`, `compose.yaml`, `Caddyfile` | Chạy trên VPS bằng Docker, kiểm tra bằng `test/docker.sh` |
+| `src/email.js` | Email báo cửa hàng khi có yêu cầu báo giá mới (Resend). Cần `RESEND_API_KEY`, `QUOTE_EMAIL_FROM`, `QUOTE_EMAIL_TO` |
 | `src/store.js`, `migrations/` | Dữ liệu (Cloudflare D1 hoặc SQLite) |
 | `src/schema.js` | Kiểm tra nội dung trước khi lưu |
 | `src/render/` | Dựng HTML phía server |

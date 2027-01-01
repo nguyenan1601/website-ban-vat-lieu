@@ -4,6 +4,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "secrets": { "required": ["ADMIN_PASSWORD"] },
+  // RESEND_API_KEY và QUOTE_EMAIL_TO đặt bằng `wrangler secret put`, không ghi vào đây.
+  "vars": { "QUOTE_EMAIL_FROM": "APEC - Đơn mới <donhang@mail.phukienongdien.com>" },
   "assets": { "directory": "./public" },
   "observability": { "enabled": true },
   "d1_databases": [
